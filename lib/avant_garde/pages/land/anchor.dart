@@ -7,16 +7,7 @@ import 'package:kanji_browser/avant_garde/ui_pieces/bottom_nav.dart';
 import 'package:kanji_browser/avant_garde/ui_pieces/texting.dart';
 
 class Anchor extends StatelessWidget {
-  late final List<Widget>? actions;
-  late final Widget? title;
-  late final Drawer? drawer;
-
-  final int pageIdex;
-
-  Anchor(this.pageIdex, {Key? key}) : super(key: key);
-
-  void pageToggle(BuildContext context, int idex) =>
-      Compass.of(context)!.togglePage(idex);
+  Anchor({Key? key}) : super(key: key);
 
   // For about page
   void aboutToggle(BuildContext context) => Compass.of(context)!.toggleAbout();
@@ -26,6 +17,11 @@ class Anchor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    int pageIdex = Compass.of(context)!.pageIdex;
+    List<Widget>? actions;
+    Widget? title;
+    Drawer? drawer;
+
     switch (pageIdex) {
       case 1:
         title = Heading("Bookmarks");
@@ -49,6 +45,7 @@ class Anchor extends StatelessWidget {
         break;
       default:
     }
+
     return Scaffold(
       //appBar
       appBar: AppBar(
@@ -64,7 +61,6 @@ class Anchor extends StatelessWidget {
 
       //CustomBorromNav
       bottomNavigationBar: BarBottom(
-        fullIdex: (double value) => pageToggle(context, value.toInt()),
         idex0: pageIdex.toDouble(),
       ),
     );

@@ -1,39 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:kanji_browser/avant_garde/pages/util/theme_getter.dart';
+import 'package:kanji_browser/avant_garde/repository/compass.dart';
 
-class BarBottom extends StatefulWidget {
-  final ValueChanged<double> fullIdex;
+class BarBottom extends StatelessWidget {
   final double idex0;
   const BarBottom({
     Key? key,
-    required this.fullIdex,
     required this.idex0,
   }) : super(key: key);
 
   @override
-  _BarBottomState createState() => _BarBottomState();
-}
-
-class _BarBottomState extends State<BarBottom> {
-  double axisF = 2;
-  bool canOverride = false;
-
-  void stater(double axis) {
-    canOverride = true;
-    axisF = axis;
-    widget.fullIdex(axis);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (!canOverride) {
-      axisF = widget.idex0;
-    } else {
-      canOverride = false;
-    }
     final size = MediaQuery.of(context).size;
+    final Compass compass = Compass.of(context)!;
+    final ThemeData themer = ThemeProvider.get(context);
 
-    ThemeData themer = ThemeProvider.get(context);
+    void stater(double idex) => compass.togglePage(idex.toInt());
+
     return Container(
       width: double.infinity,
       height: double.infinity,
@@ -43,7 +26,7 @@ class _BarBottomState extends State<BarBottom> {
             bottom: 0,
             child: CustomPaint(
               size: Size(size.width, 70),
-              painter: _BarPainter(axisF, themer),
+              painter: _BarPainter(idex0, themer),
             ),
           ),
           Positioned(
@@ -56,28 +39,28 @@ class _BarBottomState extends State<BarBottom> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   Bot(
-                    iky: (1 == axisF)
+                    iky: (1 == idex0)
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
                     funky: stater,
                     idex: 1,
-                    axis: axisF,
+                    axis: idex0,
                     themer: themer,
                     dims: size,
                   ),
                   Bot(
-                    iky: (2 == axisF) ? Icons.home : Icons.home_outlined,
+                    iky: (2 == idex0) ? Icons.home : Icons.home_outlined,
                     funky: stater,
                     idex: 2,
-                    axis: axisF,
+                    axis: idex0,
                     themer: themer,
                     dims: size,
                   ),
                   Bot(
-                    iky: (3 == axisF) ? Icons.language : Icons.language,
+                    iky: (3 == idex0) ? Icons.language : Icons.language,
                     funky: stater,
                     idex: 3,
-                    axis: axisF,
+                    axis: idex0,
                     themer: themer,
                     dims: size,
                   ),
@@ -177,6 +160,6 @@ class _BarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return false;
+    return true;
   }
 }
