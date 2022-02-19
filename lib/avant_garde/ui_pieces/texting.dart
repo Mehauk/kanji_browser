@@ -1,0 +1,76 @@
+import 'package:flutter/material.dart';
+import 'package:kanji_browser/avant_garde/pages/util/theme_getter.dart';
+
+class Titler extends StatelessWidget {
+  final data;
+  final Color? color;
+  const Titler(this.data, {Key? key, this.color}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    ThemeData themer = ThemeProvider.get(context);
+    return Text(
+      data,
+      style: (color == null)
+          ? themer.textTheme.headline1
+          : themer.textTheme.headline1!.copyWith(color: color),
+    );
+  }
+}
+
+class Heading extends StatelessWidget {
+  final data;
+  final Function? onTap;
+  const Heading(this.data, {Key? key, this.onTap}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    ThemeData themer = ThemeProvider.get(context);
+
+    return InkWell(
+      onTap: onTap == null ? null : () => onTap!(),
+      child: Text(
+        data,
+        style: themer.textTheme.headline2,
+        overflow: TextOverflow.fade,
+      ),
+    );
+  }
+}
+
+class Write extends StatelessWidget {
+  final data;
+  final TextAlign ta;
+  final TextOverflow overFlow;
+  final bool wrap;
+  final double scale;
+  final TextDirection td;
+  final Color? color;
+  const Write(
+    this.data, {
+    Key? key,
+    this.ta = TextAlign.left,
+    this.td = TextDirection.ltr,
+    this.overFlow = TextOverflow.fade,
+    this.wrap = true,
+    this.color,
+    this.scale = 1,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    ThemeData themer = ThemeProvider.get(context);
+
+    return Text(
+      data,
+      style: (color == null)
+          ? themer.textTheme.bodyText1
+          : themer.textTheme.bodyText1!.copyWith(color: color),
+      textAlign: ta,
+      overflow: overFlow,
+      softWrap: wrap,
+      textScaleFactor: scale,
+      textDirection: td,
+    );
+  }
+}

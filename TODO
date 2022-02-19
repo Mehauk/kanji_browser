@@ -1,0 +1,16 @@
+0. ADS ARE DUMB-----!
+
+2. Html Rendering
+    a. Render site under Textify
+        i.  Make P thingies touchable
+                -Return a RichText with ontap textspans
+        ii. Render everthing as is
+        iii.Links should request page with cookies
+    
+3. Use a single html Client
+    a. Create a client object
+    b. Use object to perform requests
+        i.  Send and recieve cookies
+            - Need JavaScript? 
+            - 
+        ii. Save and load cookies 
