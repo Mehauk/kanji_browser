@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:kanji_browser/avant_garde/pages/util/theme_getter.dart';
 import 'package:kanji_browser/avant_garde/repository/compass.dart';
 
 class BarBottom extends StatelessWidget {
   final double idex0;
+  final ThemeData themer;
   const BarBottom({
     Key? key,
     required this.idex0,
+    required this.themer,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final Compass compass = Compass.of(context)!;
-    final ThemeData themer = ThemeProvider.get(context);
-
     void stater(double idex) => compass.togglePage(idex.toInt());
 
     return Container(

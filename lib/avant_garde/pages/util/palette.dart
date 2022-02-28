@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 class Palette {
   static ThemeData get lightTheme {
-    Color primary = Colors.blue.shade300;
-    Color secondary = Colors.redAccent;
-    Color background = Colors.blue.shade300;
-    Color accent = Colors.blue.shade300;
+    Color primary = Colors.cyan;
+    Color secondary = Colors.red.shade700;
+    Color background = Colors.cyan;
+    Color accent = Colors.cyan;
     Color accentOff = Colors.white70;
     Color accentSpecial = Colors.yellow.shade100;
     Color error = Colors.purpleAccent.shade700;
@@ -13,8 +13,16 @@ class Palette {
     Color text = Colors.black87;
     Color toping = Colors.black87;
     return ThemeData.light().copyWith(
-      colorScheme: ColorScheme.light().copyWith(primary: accent),
+      colorScheme: ColorScheme.light().copyWith(
+        primary: accent,
+        secondary: Color.fromARGB(255, 0, 178, 179),
+        onSecondary: Color.fromARGB(255, 191, 255, 255),
+        secondaryContainer: Colors.tealAccent,
+        tertiary: Color.fromARGB(255, 191, 255, 255),
+        onTertiary: Colors.tealAccent,
+      ),
       cardColor: secondary,
+      canvasColor: Color.fromARGB(255, 0, 203, 204),
       dialogBackgroundColor: offWhite,
       primaryColorDark: toping,
       primaryColor: primary,
@@ -82,7 +90,14 @@ class Palette {
     Color toping = Colors.white;
     Color text = Colors.white60;
     return ThemeData.dark().copyWith(
-      colorScheme: ColorScheme.dark().copyWith(primary: accent),
+      colorScheme: ColorScheme.light().copyWith(
+        primary: accent,
+        secondary: Colors.teal.shade800,
+        onSecondary: Colors.tealAccent.shade400,
+        secondaryContainer: Colors.tealAccent,
+        tertiary: Colors.tealAccent.shade400,
+        onTertiary: Colors.tealAccent,
+      ),
       primaryColorDark: toping,
       cardColor: accentOff,
       dialogBackgroundColor: offWhite,

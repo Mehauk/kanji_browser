@@ -60,24 +60,18 @@ class MyDrawer extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            height: 40,
-          ),
+          SizedBox(height: 40),
           ListTile(
             onTap: () => about(true),
             title: Heading('Click here for the'),
             subtitle: Write('About page'),
           ),
-          Container(
-            height: 50,
-          ),
+          SizedBox(height: 50),
           ListTile(
             title: Heading('Contact:'),
             subtitle: Write('\nNoor Qazi\nNoorQ7612123@gmail.com'),
           ),
-          Container(
-            height: 70,
-          )
+          SizedBox(height: 70)
         ],
       ),
     );

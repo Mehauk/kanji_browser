@@ -3,8 +3,9 @@ import 'package:kanji_browser/avant_garde/pages/util/theme_getter.dart';
 
 class Titler extends StatelessWidget {
   final data;
+  final double? scale;
   final Color? color;
-  const Titler(this.data, {Key? key, this.color}) : super(key: key);
+  const Titler(this.data, {Key? key, this.color, this.scale}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -14,6 +15,7 @@ class Titler extends StatelessWidget {
       style: (color == null)
           ? themer.textTheme.headline1
           : themer.textTheme.headline1!.copyWith(color: color),
+      textScaleFactor: scale,
     );
   }
 }
@@ -66,6 +68,43 @@ class Write extends StatelessWidget {
       style: (color == null)
           ? themer.textTheme.bodyText1
           : themer.textTheme.bodyText1!.copyWith(color: color),
+      textAlign: ta,
+      overflow: overFlow,
+      softWrap: wrap,
+      textScaleFactor: scale,
+      textDirection: td,
+    );
+  }
+}
+
+class WriteJapanese extends StatelessWidget {
+  final data;
+  final TextAlign ta;
+  final TextOverflow overFlow;
+  final bool wrap;
+  final double scale;
+  final TextDirection td;
+  final Color? color;
+  const WriteJapanese(
+    this.data, {
+    Key? key,
+    this.ta = TextAlign.left,
+    this.td = TextDirection.ltr,
+    this.overFlow = TextOverflow.fade,
+    this.wrap = true,
+    this.color,
+    this.scale = 1,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    ThemeData themer = ThemeProvider.get(context);
+
+    return Text(
+      data,
+      style: (color == null)
+          ? themer.textTheme.bodyText2
+          : themer.textTheme.bodyText2!.copyWith(color: color),
       textAlign: ta,
       overflow: overFlow,
       softWrap: wrap,
