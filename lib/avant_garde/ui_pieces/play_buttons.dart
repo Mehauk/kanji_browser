@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:kanji_browser/avant_garde/model/level.dart';
 import 'package:kanji_browser/avant_garde/pages/kanji_broswer.dart';
-import 'package:kanji_browser/avant_garde/pages/util/theme_getter.dart';
+import 'package:kanji_browser/config/theme_getter.dart';
 import 'package:kanji_browser/avant_garde/ui_pieces/texting.dart';
 
 class PlayButton extends StatelessWidget {
@@ -57,6 +57,49 @@ class PlayButton extends StatelessWidget {
   }
 }
 
+class DisabledPlayButton extends StatelessWidget {
+  final int level;
+
+  const DisabledPlayButton({Key? key, required this.level}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    ThemeData themer = ThemeProvider.get(context);
+    return TextButton(
+      onPressed: null,
+      child: Container(
+        child: Column(
+          children: [
+            SizedBox(height: 15),
+            Center(
+                child: Write(
+              "Unlock at level $level",
+              scale: 1.4,
+            )),
+            SizedBox(height: 7),
+            Center(
+                child: WriteJapanese(
+              "REPLACE WITH ICON",
+              scale: 2,
+              overFlow: TextOverflow.fade,
+              wrap: false,
+            )),
+            SizedBox(height: 70),
+          ],
+        ),
+      ),
+      style: ButtonStyle(
+        backgroundColor: MaterialStateProperty.all(themer.canvasColor),
+        shape: MaterialStateProperty.all<RoundedRectangleBorder>(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18.0),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class ExpBarAnimated extends StatefulWidget {
   final String text;
   final Color emptyColor;
@@ -75,7 +118,7 @@ class ExpBarAnimated extends StatefulWidget {
 }
 
 class _ExpBarAnimatedState extends State<ExpBarAnimated> {
-  final int duration = 500;
+  int duration = 500;
   Timer? timer;
   int step = 0;
   int lvl = 0;
@@ -85,25 +128,29 @@ class _ExpBarAnimatedState extends State<ExpBarAnimated> {
   int expMax = 0;
   int expCurrent = 0;
 
+  late final bool _isKanaNotKanji;
+
   void updateWidth() async {
     if (oldLevel == lvl) {
+      duration = 500;
       setState(() => _width = _maxWidth);
     } else {
+      oldLevel == 200;
       setState(() => _width = 1);
       await Future.delayed(Duration(milliseconds: duration));
-      oldLevel = oldLevel + 1;
+      oldLevel = lvl;
       calculateExps();
       setState(() => _width = 0);
     }
   }
 
   void caclulatLevel(BuildContext context) {
-    double _levelTotal = KB.of(context)!.cabinet.readLevelExp(
-          (widget.text == "ひらがな - カタカナ"),
+    double _levelTotal = KB.of(context).cabinet.readLevelExp(
+          _isKanaNotKanji,
         );
 
-    oldLevel = KB.of(context)!.cabinet.readLevel(
-          (widget.text == "ひらがな - カタカナ"),
+    oldLevel = KB.of(context).cabinet.readLevel(
+          _isKanaNotKanji,
         );
 
     lvl = _levelTotal.toInt();
@@ -119,23 +166,28 @@ class _ExpBarAnimatedState extends State<ExpBarAnimated> {
 
   @override
   void initState() {
+    _isKanaNotKanji = (widget.text == "ひらがな - カタカナ"); // only
     caclulatLevel(context);
-    timer = Timer.periodic(Duration(milliseconds: duration * 3), (timer) {
-      if (oldLevel == lvl) {
-        timer.cancel();
-        updateWidth();
-        KB.of(context)!.cabinet.writeLevel(
-              lvl,
-              (widget.text == "ひらがな - カタカナ"),
-            );
-        KB.of(context)!.cabinet.writeLevelExp(
-              lvl + _maxWidth,
-              (widget.text == "ひらがな - カタカナ"),
-            );
-      } else {
-        updateWidth();
-      }
-    });
+    if (oldLevel == lvl) {
+      _width = _maxWidth;
+    } else {
+      timer = Timer.periodic(Duration(milliseconds: duration * 3), (timer) {
+        if (oldLevel >= lvl) {
+          timer.cancel();
+          updateWidth();
+          KB.of(context).cabinet.writeLevel(
+                lvl,
+                _isKanaNotKanji,
+              );
+          KB.of(context).cabinet.writeLevelExp(
+                lvl + _maxWidth,
+                _isKanaNotKanji,
+              );
+        } else {
+          updateWidth();
+        }
+      });
+    }
     super.initState();
   }
 
@@ -147,12 +199,16 @@ class _ExpBarAnimatedState extends State<ExpBarAnimated> {
 
   @override
   Widget build(BuildContext context) {
+    final bool _isMax = _isKanaNotKanji
+        ? oldLevel >= LevelModel.MAX_KANA_LEVEL
+        : oldLevel >= LevelModel.MAX_KANJI_LEVEL;
+    ;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       child: Column(
         children: [
           Titler(
-            oldLevel.toString(),
+            _isMax ? "MAX" : oldLevel.toString(),
             color: widget.fillColor,
           ),
           Padding(
@@ -161,7 +217,7 @@ class _ExpBarAnimatedState extends State<ExpBarAnimated> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 Write(
-                  (_width * 100).toInt().toString() + "%",
+                  _isMax ? "100%" : (_width * 100).toInt().toString() + "%",
                   color: widget.fillColor,
                 ),
               ],
@@ -179,7 +235,7 @@ class _ExpBarAnimatedState extends State<ExpBarAnimated> {
               AnimatedSize(
                   duration: Duration(milliseconds: duration - 100),
                   child: FractionallySizedBox(
-                    widthFactor: _width,
+                    widthFactor: _isMax ? 1 : _width,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: Container(
@@ -218,16 +274,16 @@ class _MainExpBarState extends State<MainExpBar> {
     } else {
       setState(() => _width = 1);
       await Future.delayed(Duration(milliseconds: duration));
-      oldLevel = oldLevel + 1;
+      oldLevel = lvl;
       calculateExps();
       setState(() => _width = 0);
     }
   }
 
   void caclulatLevel(BuildContext context) {
-    double _levelTotal = KB.of(context)!.cabinet.fullLevelExp();
+    double _levelTotal = KB.of(context).cabinet.fullLevelExp();
 
-    oldLevel = KB.of(context)!.cabinet.fullLevel();
+    oldLevel = KB.of(context).cabinet.fullLevel();
 
     lvl = _levelTotal.toInt();
 
@@ -243,14 +299,19 @@ class _MainExpBarState extends State<MainExpBar> {
   @override
   void initState() {
     caclulatLevel(context);
-    timer = Timer.periodic(Duration(milliseconds: duration * 3), (timer) {
-      if (oldLevel == lvl) {
-        timer.cancel();
-        updateWidth();
-      } else {
-        updateWidth();
-      }
-    });
+    if (oldLevel == lvl) {
+      _width = _maxWidth;
+    } else {
+      timer = Timer.periodic(Duration(milliseconds: duration * 3), (timer) {
+        if (oldLevel >= lvl) {
+          timer.cancel();
+          updateWidth();
+          KB.of(context).cabinet.writeFullLevel(lvl);
+        } else {
+          updateWidth();
+        }
+      });
+    }
     super.initState();
   }
 
@@ -262,9 +323,12 @@ class _MainExpBarState extends State<MainExpBar> {
 
   @override
   Widget build(BuildContext context) {
-    ThemeData themer = ThemeProvider.get(context);
-    Color emptyColor = themer.colorScheme.secondary;
-    Color fillColor = themer.colorScheme.onSecondary;
+    final ThemeData themer = ThemeProvider.get(context);
+    final Color emptyColor = themer.colorScheme.secondary;
+    final Color fillColor = themer.colorScheme.onSecondary;
+
+    final bool _maxLevel = oldLevel >= LevelModel.MAX_LEVEL;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
       child: Row(
@@ -273,7 +337,9 @@ class _MainExpBarState extends State<MainExpBar> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Write(expCurrent.toString() + "/" + expMax.toString()),
+                Write((_maxLevel ? expMax.toString() : expCurrent.toString()) +
+                    "/" +
+                    expMax.toString()),
                 Stack(
                   children: [
                     Container(
@@ -286,7 +352,7 @@ class _MainExpBarState extends State<MainExpBar> {
                     AnimatedSize(
                         duration: Duration(milliseconds: duration - 100),
                         child: FractionallySizedBox(
-                          widthFactor: _width,
+                          widthFactor: _maxLevel ? 1 : _width,
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: Container(
@@ -301,7 +367,7 @@ class _MainExpBarState extends State<MainExpBar> {
             ),
           ),
           SizedBox(width: 10),
-          LevelIndicatorAnimated("$oldLevel", 1.5, 4),
+          LevelIndicatorAnimated(_maxLevel ? "MAX" : "$oldLevel", 1.5, 4),
         ],
       ),
     );

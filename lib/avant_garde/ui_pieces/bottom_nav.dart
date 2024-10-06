@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:kanji_browser/avant_garde/repository/compass.dart';
+import 'package:kanji_browser/avant_garde/navigation/compass.dart';
+import 'package:kanji_browser/config/config.dart';
 
 class BarBottom extends StatelessWidget {
   final double idex0;
@@ -12,62 +13,74 @@ class BarBottom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
+    Size size = MediaQuery.of(context).size;
+
+    if (size.width > Configuration.MAX_WIDTH)
+      size = Size(Configuration.MAX_WIDTH, size.height);
+
     final Compass compass = Compass.of(context)!;
+
     void stater(double idex) => compass.togglePage(idex.toInt());
 
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      child: Stack(
-        children: [
-          Positioned(
-            bottom: 0,
-            child: CustomPaint(
-              size: Size(size.width, 70),
-              painter: _BarPainter(idex0, themer),
-            ),
-          ),
-          Positioned(
-            bottom: 0,
-            child: Container(
-              width: size.width,
-              padding: EdgeInsets.all(10),
-              height: 70,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  Bot(
-                    iky: (1 == idex0)
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
-                    funky: stater,
-                    idex: 1,
-                    axis: idex0,
-                    themer: themer,
-                    dims: size,
-                  ),
-                  Bot(
-                    iky: (2 == idex0) ? Icons.home : Icons.home_outlined,
-                    funky: stater,
-                    idex: 2,
-                    axis: idex0,
-                    themer: themer,
-                    dims: size,
-                  ),
-                  Bot(
-                    iky: (3 == idex0) ? Icons.language : Icons.language,
-                    funky: stater,
-                    idex: 3,
-                    axis: idex0,
-                    themer: themer,
-                    dims: size,
-                  ),
-                ],
+    return Center(
+      child: Container(
+        constraints: BoxConstraints(maxWidth: Configuration.MAX_WIDTH),
+        width: double.infinity,
+        height: double.infinity,
+        child: Stack(
+          children: [
+            Positioned(
+              bottom: 0,
+              child: CustomPaint(
+                size: Size(size.width, 70),
+                painter: _BarPainter(idex0, themer),
               ),
             ),
-          ),
-        ],
+            Positioned(
+              bottom: 0,
+              child: Container(
+                width: size.width,
+                padding: EdgeInsets.all(10),
+                height: 70,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Bot(
+                      iky: (1 == idex0)
+                          ? Icons.bookmarks
+                          : Icons.bookmarks_outlined, //Bookmarks
+                      funky: stater,
+                      idex: 1,
+                      axis: idex0,
+                      themer: themer,
+                      dims: size,
+                    ),
+                    Bot(
+                      iky: (2 == idex0)
+                          ? Icons.home
+                          : Icons.home_outlined, //Home
+                      funky: stater,
+                      idex: 2,
+                      axis: idex0,
+                      themer: themer,
+                      dims: size,
+                    ),
+                    Bot(
+                      iky: (3 == idex0)
+                          ? Icons.menu_book
+                          : Icons.menu_book, //Reader
+                      funky: stater,
+                      idex: 3,
+                      axis: idex0,
+                      themer: themer,
+                      dims: size,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -78,7 +91,7 @@ class Bot extends StatelessWidget {
   final funky;
   final double idex;
   final axis;
-  final themer;
+  final ThemeData? themer;
   final dims;
   const Bot(
       {Key? key,
@@ -92,8 +105,8 @@ class Bot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color selected = themer.accentColor;
-    Color use = themer.disabledColor;
+    Color selected = themer!.colorScheme.surface;
+    Color use = themer!.disabledColor;
     double size = 24.0;
     List<double> pads = [0, 0, 0, 30];
     if (idex == axis) {

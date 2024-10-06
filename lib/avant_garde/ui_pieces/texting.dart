@@ -1,21 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:kanji_browser/avant_garde/pages/util/theme_getter.dart';
+import 'package:kanji_browser/config/theme_getter.dart';
 
 class Titler extends StatelessWidget {
   final data;
   final double? scale;
   final Color? color;
-  const Titler(this.data, {Key? key, this.color, this.scale}) : super(key: key);
+  final TextOverflow overflow;
+  const Titler(this.data,
+      {Key? key, this.color, this.scale, this.overflow = TextOverflow.visible})
+      : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     ThemeData themer = ThemeProvider.get(context);
     return Text(
-      data,
+      data.toString(),
       style: (color == null)
           ? themer.textTheme.headline1
           : themer.textTheme.headline1!.copyWith(color: color),
       textScaleFactor: scale,
+      overflow: overflow,
+      softWrap: overflow == TextOverflow.visible,
     );
   }
 }
@@ -30,11 +35,15 @@ class Heading extends StatelessWidget {
     ThemeData themer = ThemeProvider.get(context);
 
     return InkWell(
+      borderRadius: BorderRadius.circular(16),
       onTap: onTap == null ? null : () => onTap!(),
-      child: Text(
-        data,
-        style: themer.textTheme.headline2,
-        overflow: TextOverflow.fade,
+      child: Padding(
+        padding: const EdgeInsets.all(5),
+        child: Text(
+          data.toString(),
+          style: themer.textTheme.headline2,
+          overflow: TextOverflow.fade,
+        ),
       ),
     );
   }
@@ -64,7 +73,7 @@ class Write extends StatelessWidget {
     ThemeData themer = ThemeProvider.get(context);
 
     return Text(
-      data,
+      data.toString(),
       style: (color == null)
           ? themer.textTheme.bodyText1
           : themer.textTheme.bodyText1!.copyWith(color: color),
@@ -101,7 +110,7 @@ class WriteJapanese extends StatelessWidget {
     ThemeData themer = ThemeProvider.get(context);
 
     return Text(
-      data,
+      data.toString(),
       style: (color == null)
           ? themer.textTheme.bodyText2
           : themer.textTheme.bodyText2!.copyWith(color: color),

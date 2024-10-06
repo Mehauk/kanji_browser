@@ -22,12 +22,14 @@ class Anchor extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       //appBar
-      appBar: AppBar(
-        title: title,
-        centerTitle: true,
-        actions: actions,
-        leading: leading,
-      ),
+      appBar: (title == null && actions == null && leading == null)
+          ? null
+          : AppBar(
+              title: title,
+              centerTitle: true,
+              actions: actions,
+              leading: leading,
+            ),
 
       //Stuff inside scaffold
       body: body,

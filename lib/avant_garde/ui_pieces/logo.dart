@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:kanji_browser/avant_garde/pages/util/theme_getter.dart';
+import 'package:kanji_browser/config/theme_getter.dart';
 import 'package:kanji_browser/avant_garde/ui_pieces/calligraphy.dart';
 
 class Logos extends StatelessWidget {

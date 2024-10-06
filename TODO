@@ -1,16 +1,88 @@
-0. ADS ARE DUMB-----!
+AvantGarde:
+    bugs: 
+        1. Deployer not init on kana game
 
-2. Html Rendering
-    a. Render site under Textify
-        i.  Make P thingies touchable
-                -Return a RichText with ontap textspans
-        ii. Render everthing as is
-        iii.Links should request page with cookies
+    0. Overall:
+        ? Assets from OneTimeApi
+
+        ? KanjirReader Automatic Next/Prev Buttons
+        ? Url to Site
+
+        ? Put cap on exp gain (alread cap on level)
+
+        - Final Errors Fixing (11K)
+            - FINAL_REMAINING fix
+            - other kebs need to be added if unique 
+            - chikazu->chikadzu
+
+        - If GoogleTranslator stops working 
+            - Translation using webview
+            - Novel Finder upgrade + no translator
+            - Translate title in bookmarks
+        
+        - Novel Finder does not give Syosetu most of the time + gtran no work + better implementation with suggested
+
+        - Update Packages
+
+        ===================================================RELEASE===================================================
+
+        x To-Do revisit
+
+        x Implement IAP for Disabling Ads +
+
+        x Kana Game Error Wrong Jump
+
+        ~ ProgressBar jump
+            - Only shows movement when levelup
+
+        x ReImplement Ads
+
+        ~ Splash Screen
+            - Just Background Color
+            - may need icon
+
+        x SiteReader FT Popup After Search
+        x KanjiReader ScrollController Resetting Bug
+        x SiterReader Lag Error / KanjiReader Empty Error
+        x Sitereader in Background (loads after launch)
+        
+    1. Kana Game:
+        x Teaching new Kana
+        x Testing kana
+        x weighted testing (wrong ones more, basic ones more)
+        x chiisai-tsu lesson
+        x Leveling up mechanics
+        - save lastTaught 
+        - <?> Katakana to Hiragana to Romaji
     
-3. Use a single html Client
-    a. Create a client object
-    b. Use object to perform requests
-        i.  Send and recieve cookies
-            - Need JavaScript? 
-            - 
-        ii. Save and load cookies 
+    2. Kanji Game:
+        x Testing kanji
+        x Testing kanji based on metrics
+            x Mark the kanji with points; the higher point kanjis will show up more often
+              increase and decrease marks (based on rarity, previously shown, and previously 
+              guessed correctly)
+        x Leveling up mechanics
+        x PauseScreen
+        o Teaching common kanji
+    
+    3. Reader:
+        x reImp Reader
+        x Use dict instead of jisho.org
+        o Try HTML rendering instead of webview
+        x Interacting with words adds them to the list of of material that can be tested in the minigames
+        - <?> Try ading next and previous buttons
+
+    4. Other:
+        x Bookmarks should update automatically to the next chapter when moving from chapter to chapter 
+          rather than having to click on the bookmark icon again
+        - Final Errors fixing (11K)
+        - KanjiReader Empty Error
+        - SiterReader Lag Error
+        x Visit ++--
+        o <?> Adding tabs
+        o <?> Persisting html
+        - ADS
+
+
+
+

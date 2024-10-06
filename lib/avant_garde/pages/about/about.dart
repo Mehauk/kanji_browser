@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:kanji_browser/avant_garde/pages/util/theme_getter.dart';
-import 'package:kanji_browser/avant_garde/repository/compass.dart';
+import 'package:kanji_browser/config/theme_getter.dart';
+import 'package:kanji_browser/avant_garde/navigation/compass.dart';
 import 'package:kanji_browser/avant_garde/ui_pieces/texting.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,7 +9,7 @@ class AboutPage extends StatelessWidget {
 
   void urlLaunch(String url) {
     try {
-      launch(url);
+      launchUrl(Uri.parse(url));
     } catch (_) {}
   }
 
@@ -27,11 +27,13 @@ class AboutPage extends StatelessWidget {
         child: Card(
           margin: EdgeInsets.zero,
           color: themer.bottomAppBarColor,
-          child: Padding(
+          child: Container(
+            alignment: Alignment.center,
             padding: const EdgeInsets.all(8.0),
             child: Stack(
               children: [
                 Container(
+                  constraints: BoxConstraints(maxWidth: 500),
                   margin: const EdgeInsets.fromLTRB(30, 60, 30, 5),
                   child: ListView(
                     children: [
@@ -84,12 +86,6 @@ class AboutPage extends StatelessWidget {
                         onTap: () => urlLaunch(
                             'https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_GNU_Free_Documentation_License'),
                       ),
-                      Write(
-                          '\n The application uses the following online dictionary:'),
-                      Heading(
-                        'jisho.org',
-                        onTap: () => urlLaunch('https://jisho.org/'),
-                      )
                     ],
                   ),
                 ),
