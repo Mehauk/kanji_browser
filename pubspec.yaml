@@ -15,7 +15,7 @@ dependencies:
   sqflite: ^2.3.3+2
 
   # Translators
-  mecab_dart: 0.1.3
+  mecab_dart: ^0.1.6
 
   webview_flutter: ^4.9.0
 
