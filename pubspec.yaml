@@ -15,9 +15,10 @@ dependencies:
   sqflite: ^2.3.3+2
 
   # Translators
-  mecab_dart: ^0.1.6
+  mecab_dart:
+    path: C:/Users/Noor/Documents/code/_temp/mecab_dart
 
-  webview_flutter: ^4.9.0
+  webview_flutter: ^4.10.0
 
 dev_dependencies:
   flutter_test:
