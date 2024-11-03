@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 import 'package:mecab_dart/mecab_dart.dart';
@@ -84,6 +85,38 @@ class BrowserScreenState extends State<BrowserScreen> {
   }
 }
 
+injectorProcess(
+    ({SendPort sendPort, List<String> data, Mecab cab}) message) async {
+  for (var i = 0; i < message.data.length; i++) {
+    final s2 = message.cab.parse(message.data[i]);
+    String script2 = """
+    var paragraphs = document.getElementsByTagName('p');
+    paragraphs[$i].innerText = '';
+    var listNodes = ${s2.map((e) => '{s: "${e.surface}", d: ${jsonEncode(e.features)}}').toList()};
+    listNodes.forEach(function(word) {
+    var span = document.createElement('span');
+    if (word.s == 'EOS') {
+      span.innerText = ' '
+    } else {
+      span.innerText = word.s + ' '; // Add a space for separation
+    }
+    span.style.cursor = 'pointer'; // Change cursor to pointer
+    span.style.fontWeight = 'bold'; // Set font weight to bold
+    span.style.fontSize = '20px'; // Set font size (adjust as needed)
+    span.onclick = function() {
+      console.log(JSON.stringify(word)); // Print token value to console
+      var stickyElement = document.getElementById('stickyCurrentWord');
+      stickyElement.innerText = 'Current Word: ' + JSON.stringify(word);
+    };
+    paragraphs[$i].appendChild(span); // Append the span to the paragraph
+    });
+    """;
+    message.sendPort.send(script2);
+  }
+
+  message.sendPort.send(false);
+}
+
 class WebViewTab {
   String url;
   WebViewController controller = WebViewController();
@@ -100,6 +133,8 @@ class WebViewTab {
             stickyElement.id = 'stickyCurrentWord';
             stickyElement.style.position = 'sticky';
             stickyElement.style.top = '0';
+            stickyElement.style.height = '60px'; // Set a fixed height
+            stickyElement.style.overflowY = 'auto'; // Enable vertical scrolling
             stickyElement.style.backgroundColor = 'white'; // Adjust as needed
             stickyElement.style.padding = '10px';
             stickyElement.style.boxShadow = '0 2px 5px rgba(0,0,0,0.1)'; // Optional shadow
@@ -122,39 +157,21 @@ class WebViewTab {
             final s = List<String>.from(
                 json.decode(json.decode(result as String))['d']);
 
-            for (var i = 0; i < s.length; i++) {
-              await mInit;
-              final s2 = m.parse(s[i]);
-              s2.removeLast();
-              String script2 = """
-              var paragraphs = document.getElementsByTagName('p');
-              paragraphs[$i].innerText = '';
-              var listNodes = ${s2.map((e) => '{s: "${e.surface}", d: ${jsonEncode(e.features)}}').toList()};
-              listNodes.forEach(function(word) {
-              var span = document.createElement('span');
-              span.innerText = word.s + ' '; // Add a space for separation
-              span.style.cursor = 'pointer'; // Change cursor to pointer
-              span.style.fontWeight = 'bold'; // Set font weight to bold
-              span.style.fontSize = '20px'; // Set font size (adjust as needed)
-              span.onclick = function() {
-                console.log(JSON.stringify(word)); // Print token value to console
-                var stickyElement = document.getElementById('stickyCurrentWord');
-                stickyElement.innerText = 'Current Word: ' + JSON.stringify(word);
-              };
-              paragraphs[$i].appendChild(span); // Append the span to the paragraph
-              });
-              """;
-              await controller.runJavaScript(script2);
-            }
+            final ReceivePort port = ReceivePort();
+            await mInit;
+            final iso = await Isolate.spawn(
+              injectorProcess,
+              (sendPort: port.sendPort, data: s, cab: m),
+            );
+
+            port.listen((message) {
+              if (message is String) {
+                controller.runJavaScript(message);
+              } else if (message == false) {
+                iso.kill(priority: Isolate.immediate);
+              }
+            });
           }
-        },
-        onHttpError: (HttpResponseError error) {},
-        onWebResourceError: (WebResourceError error) {},
-        onNavigationRequest: (NavigationRequest request) {
-          if (request.url.startsWith('https://www.youtube.com/')) {
-            return NavigationDecision.prevent;
-          }
-          return NavigationDecision.navigate;
         },
       ),
     );
