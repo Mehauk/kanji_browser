@@ -133,10 +133,6 @@ class FileCabinet {
     if (setHard > 3) setHard = 3;
     if (setHard < 1) setHard = 1;
 
-    if (!correct) {
-      print(setHard.toString() + model.sound!);
-    }
-
     db.update(
       SOUNDS_TABLE,
       {"hard": setHard},

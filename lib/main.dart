@@ -2,11 +2,12 @@ import 'dart:convert';
 import 'dart:isolate';
 
 import 'package:flutter/material.dart';
+import 'package:kanji_browser/models/dictionary_entry.dart';
 import 'package:mecab_dart/mecab_dart.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 final m = Mecab();
-final Future<void> mInit = m.init("assets/ipadic", true);
+final Future<void> appInit = m.init("assets/ipadic", true);
 
 void main() async {
   runApp(const MyApp());
@@ -85,38 +86,6 @@ class BrowserScreenState extends State<BrowserScreen> {
   }
 }
 
-injectorProcess(
-    ({SendPort sendPort, List<String> data, Mecab cab}) message) async {
-  for (var i = 0; i < message.data.length; i++) {
-    final s2 = message.cab.parse(message.data[i]);
-    String script2 = """
-    var paragraphs = document.getElementsByTagName('p');
-    paragraphs[$i].innerText = '';
-    var listNodes = ${s2.map((e) => '{s: "${e.surface}", d: ${jsonEncode(e.features)}}').toList()};
-    listNodes.forEach(function(word) {
-    var span = document.createElement('span');
-    if (word.s == 'EOS') {
-      span.innerText = ' '
-    } else {
-      span.innerText = word.s + ' '; // Add a space for separation
-    }
-    span.style.cursor = 'pointer'; // Change cursor to pointer
-    span.style.fontWeight = 'bold'; // Set font weight to bold
-    span.style.fontSize = '20px'; // Set font size (adjust as needed)
-    span.onclick = function() {
-      console.log(JSON.stringify(word)); // Print token value to console
-      var stickyElement = document.getElementById('stickyCurrentWord');
-      stickyElement.innerText = 'Current Word: ' + JSON.stringify(word);
-    };
-    paragraphs[$i].appendChild(span); // Append the span to the paragraph
-    });
-    """;
-    message.sendPort.send(script2);
-  }
-
-  message.sendPort.send(false);
-}
-
 class WebViewTab {
   String url;
   WebViewController controller = WebViewController();
@@ -144,37 +113,81 @@ class WebViewTab {
             """;
             await controller.runJavaScript(stickyHeaderScript);
 
-            String script = """
+            String extractPsScript = """
             var paragraphs = document.getElementsByTagName('p');
             var textArray = [];
             for (var i = 0; i < paragraphs.length; i++) {
             textArray.push(paragraphs[i].innerText);
             }
-            JSON.stringify({d:textArray}) 
+            JSON.stringify(textArray) 
             """;
-            final result =
-                await controller.runJavaScriptReturningResult(script);
-            final s = List<String>.from(
-                json.decode(json.decode(result as String))['d']);
+            final res = await controller
+                .runJavaScriptReturningResult(extractPsScript) as String;
 
-            final ReceivePort port = ReceivePort();
-            await mInit;
-            final iso = await Isolate.spawn(
-              injectorProcess,
-              (sendPort: port.sendPort, data: s, cab: m),
-            );
+            await appInit;
+            final ReceivePort p = ReceivePort();
+            final iso = await Isolate.spawn(iP, (p: p.sendPort, s: res, m: m));
 
-            port.listen((message) {
-              if (message is String) {
-                controller.runJavaScript(message);
-              } else if (message == false) {
-                iso.kill(priority: Isolate.immediate);
-              }
-            });
+            final domEditScript = await p.first as String;
+            iso.kill(priority: Isolate.immediate);
+            p.close();
+
+            await controller.runJavaScript(domEditScript);
           }
         },
       ),
     );
+    controller.addJavaScriptChannel('Flutter',
+        onMessageReceived: (message) async {
+      final token = TokenNode(message.message);
+      final DictionaryEntry entry = await DictionaryEntry.fromTokenNode(token);
+      final word = jsonEncode(entry.toMap());
+      controller.runJavaScript(
+        """
+      console.log(JSON.stringify($word)); // Print token value to console
+      var stickyElement = document.getElementById('stickyCurrentWord');
+      stickyElement.innerText = 'Current Word: ' + JSON.stringify($word);
+      """,
+      );
+    });
     controller.loadRequest(Uri.parse(url));
   }
+}
+
+iP(({SendPort p, String s, Mecab m}) details) {
+  final paragraphs = List<String>.from(json.decode(json.decode(details.s)));
+
+  List<List<Map<String, dynamic>>> tokensPerParapgraph = [];
+  for (var i = 0; i < paragraphs.length; i++) {
+    final tokens = details.m.parse(paragraphs[i]);
+    tokensPerParapgraph.add(
+      tokens.map((e) => {"s": e.surface, "f": e.features}).toList(),
+    );
+  }
+  final editDomScript = """
+  var paragraphs = document.getElementsByTagName('p');
+  
+  var tokensPP = ${jsonEncode(tokensPerParapgraph)};
+  for (let i = 0; i < tokensPP.length; i++) {
+    paragraphs[i].innerText = '';
+    var listNodes = tokensPP[i];
+    listNodes.forEach(function(word) {
+      var span = document.createElement('span');
+      if (word.s == 'EOS') {
+        span.innerText = ' '
+      } else {
+        span.innerText = word.s + ' '; // Add a space for separation
+      }
+      span.style.cursor = 'pointer'; // Change cursor to pointer
+      span.style.fontWeight = 'bold'; // Set font weight to bold
+      span.style.fontSize = '20px'; // Set font size (adjust as needed)
+      span.onclick = function() {
+        Flutter.postMessage(word.s + "\t" + word.f.join(','));
+      };
+      paragraphs[i].appendChild(span); // Append the span to the paragraph
+    });
+  }
+  """;
+
+  details.p.send(editDomScript);
 }
