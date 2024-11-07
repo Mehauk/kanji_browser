@@ -33,5 +33,6 @@ flutter:
   
   assets:
     - assets/ipadic/
+    - assets/data/
 
 

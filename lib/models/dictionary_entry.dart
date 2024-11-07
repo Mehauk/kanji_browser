@@ -48,18 +48,16 @@ class DictionaryEntry {
     String baseWord = node.features[node.features.length - 3];
     String baseSound = node.features[node.features.length - 1];
 
-    final cabinet = FileCabinet();
-
     if (baseWord == "*") baseWord = word;
 
     // lookup
-    Map<String, Object?>? wordMap = await cabinet.getEntry(word);
+    Map<String, Object?>? wordMap = await FileCabinet.getEntry(word);
 
     // lookup failed 1
-    wordMap = wordMap ?? await cabinet.getEntry(baseWord);
+    wordMap = wordMap ?? await FileCabinet.getEntry(baseWord);
 
     // either lookup worked
-    if (wordMap != null) cabinet.visitEntry(wordMap["word"] as String);
+    if (wordMap != null) FileCabinet.visitEntry(wordMap["word"] as String);
 
     // lookup failed 2
     wordMap = wordMap ??
@@ -72,9 +70,7 @@ class DictionaryEntry {
 
     // kanji lookups
     List<KanjiEntry> kanjis =
-        (await cabinet.getKanjiSounds(wordMap["letters"] as String))
-            .map((e) => KanjiEntry(e))
-            .toList();
+        (await FileCabinet.getKanjiSounds(wordMap["letters"] as String)).map((e) => KanjiEntry(e)).toList();
 
     // update Dictionary Entry
     return DictionaryEntry(wordMap, kanjis: kanjis);
