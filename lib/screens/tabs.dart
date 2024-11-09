@@ -1,74 +1,157 @@
 import 'dart:isolate';
 
 import 'package:flutter/material.dart';
+import 'package:kanji_browser/config/colors.dart';
 import 'package:kanji_browser/config/js_injector_scripts.dart';
 import 'package:kanji_browser/models/dictionary_entry.dart';
 import 'package:kanji_browser/utils/data_cabinet.dart';
+import 'package:kanji_browser/utils/file_cabinet.dart';
 import 'package:mecab_dart/mecab_dart.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 final m = Mecab();
 final Future<void> appInit = m.init("assets/ipadic", true);
 
-class Tabs extends StatelessWidget {
-  final WebViewTab currentTab;
-  const Tabs({super.key, required this.currentTab});
+class Tabs extends StatefulWidget {
+  final int? tabId;
+  final List<TabRecord> tabs;
+  final void Function() onNewTabTriggered;
+  final void Function(TabRecord) onTabSelected;
+  const Tabs({
+    super.key,
+    required this.tabs,
+    this.tabId,
+    required this.onNewTabTriggered,
+    required this.onTabSelected,
+  });
+
+  @override
+  State<Tabs> createState() => _TabsState();
+}
+
+class _TabsState extends State<Tabs> {
+  final ScrollController _controller = ScrollController();
+  GlobalKey? key;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToSelectedTab();
+    });
+  }
+
+  void _scrollToSelectedTab() {
+    final RenderBox? rb = key?.currentContext?.findRenderObject() as RenderBox?;
+    if (rb != null) {
+      final position = rb.localToGlobal(Offset.zero);
+      final offset = position.dy;
+      _controller.jumpTo(offset);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Padding(
         padding: const EdgeInsets.all(8.0),
-        child: Column(
-          children: [
-            TabCard(currentTab: currentTab),
-          ],
+        child: ListView.builder(
+          itemCount: widget.tabs.length + 1,
+          controller: _controller,
+          itemBuilder: (BuildContext context, int index) {
+            if (index == widget.tabs.length) {
+              return const SizedBox(height: 300);
+            }
+
+            final tab = widget.tabs[index];
+            GlobalKey? key_;
+
+            if (tab.id == widget.tabId) {
+              key_ = GlobalKey();
+              key = key_;
+            }
+
+            return _TabCard(
+              tab,
+              widget.tabId ?? -1,
+              onTabSelected: widget.onTabSelected,
+              key: key_,
+            );
+          },
         ),
       ),
       floatingActionButton: FloatingActionButton.small(
-        onPressed: () => print(1),
+        onPressed: () {
+          widget.onNewTabTriggered();
+          Navigator.pop(context);
+        },
         child: const Icon(Icons.add),
       ),
     );
   }
 }
 
-class TabCard extends StatelessWidget {
-  const TabCard({
+class _TabCard extends StatelessWidget {
+  final void Function(TabRecord) onTabSelected;
+  const _TabCard(
+    this.tab,
+    this.selectedId, {
     super.key,
-    required this.currentTab,
+    required this.onTabSelected,
   });
 
-  final WebViewTab currentTab;
+  final TabRecord tab;
+  final int selectedId;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    currentTab.title,
-                    style: const TextStyle(fontSize: 20, overflow: TextOverflow.fade),
-                    maxLines: 1,
-                  ),
-                  Text(
-                    currentTab.currentUrl,
-                    style: const TextStyle(fontSize: 16, color: Colors.black45),
-                    maxLines: 1,
-                  ),
-                ],
+      shape: RoundedRectangleBorder(
+        side: BorderSide(
+          color: (tab.id == selectedId) ? slateBlue : Colors.black12,
+          width: 2.0,
+        ),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: InkWell(
+        onTap: () {
+          if (selectedId != tab.id) onTabSelected(tab);
+          Navigator.pop(context);
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tab.title,
+                      style: const TextStyle(
+                          fontSize: 20, overflow: TextOverflow.fade),
+                      maxLines: 1,
+                    ),
+                    Text(
+                      tab.currentUrl,
+                      style:
+                          const TextStyle(fontSize: 16, color: Colors.black45),
+                      maxLines: 1,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            const InkWell(child: Icon(Icons.close, size: 24)),
-          ],
+              const SizedBox(width: 4),
+              const InkWell(child: Icon(Icons.close, size: 24)),
+            ],
+          ),
         ),
       ),
     );
@@ -76,6 +159,7 @@ class TabCard extends StatelessWidget {
 }
 
 class WebViewTab {
+  int id;
   String currentUrl;
   String title = '';
   bool canProcessDom = true;
@@ -83,6 +167,22 @@ class WebViewTab {
   bool scrollListnerSet = false;
 
   final void Function(bool isLoad) isLoadingCallback;
+  final void Function(String url) urlChangeCallback;
+
+  TabRecord get tabDetails => (
+        currentUrl: currentUrl,
+        id: id,
+        title: title,
+        offset: DataCabinet().offset,
+        historyCount: DataCabinet().lastHC
+      );
+
+  void changeTab(TabRecord tab) {
+    id = tab.id;
+    currentUrl = tab.currentUrl;
+    title = tab.title;
+    refresh();
+  }
 
   void loadPage(String url) {
     if (url == currentUrl || url == '') return;
@@ -97,30 +197,43 @@ class WebViewTab {
   void refresh() => controller.loadRequest(Uri.parse(currentUrl));
 
   final WebViewController controller;
-  WebViewTab({required this.currentUrl, required this.isLoadingCallback}) : controller = WebViewController() {
+  WebViewTab({
+    required this.isLoadingCallback,
+    required this.urlChangeCallback,
+  })  : controller = WebViewController(),
+        id = DataCabinet().lastID,
+        currentUrl = DataCabinet().lastUrl {
     controller.setJavaScriptMode(JavaScriptMode.unrestricted);
     controller.setNavigationDelegate(
       NavigationDelegate(
         onPageStarted: (String url) {
+          urlChangeCallback(url);
+          canProcessDom = true;
+          if (url.contains('www.google.com/')) canProcessDom = false;
           isLoadingCallback(true);
           if (currentUrl != url) {
             DataCabinet().offset = 0;
             DataCabinet().lastUrl = url;
+            DataCabinet().lastHC += 1;
             currentUrl = url;
           }
         },
         onProgress: (int progress) {
-          if (progress == 100 && canProcessDom) editDom();
+          if (progress == 100 && canProcessDom) {
+            canProcessDom = false;
+            editDom();
+          }
         },
         onPageFinished: (String _) async {
-          canProcessDom = true;
-          setScollListener();
+          if (!processingDom) setScollListener();
           title = (await controller.getTitle()) ?? '';
+          FileCabinet.updateTab(tabDetails);
           isLoadingCallback(false);
         },
       ),
     );
-    controller.addJavaScriptChannel('Flutter', onMessageReceived: (message) async {
+    controller.addJavaScriptChannel('Flutter',
+        onMessageReceived: (message) async {
       final token = TokenNode(message.message);
       final DictionaryEntry entry = await DictionaryEntry.fromTokenNode(token);
       controller.runJavaScript(createEntryToDomScript(entry));
@@ -136,13 +249,13 @@ class WebViewTab {
 
   void editDom() async {
     processingDom = true;
-    canProcessDom = false;
-
-    final res = await controller.runJavaScriptReturningResult(extractPsScript) as String;
+    final res = await controller.runJavaScriptReturningResult(extractPsScript)
+        as String;
 
     await appInit;
     final ReceivePort p = ReceivePort();
-    final iso = await Isolate.spawn(contructDomEditScript, (p: p.sendPort, s: res, m: m));
+    final iso = await Isolate.spawn(
+        contructDomEditScript, (p: p.sendPort, s: res, m: m));
 
     final domEditScript = await p.first as String;
     iso.kill(priority: Isolate.immediate);
@@ -151,6 +264,8 @@ class WebViewTab {
     await controller.runJavaScript(domEditScript);
     processingDom = false;
 
-    if (canProcessDom) setScollListener();
+    if (canProcessDom) {
+      setScollListener();
+    }
   }
 }

@@ -10,7 +10,7 @@ const extractPsScript = """
             for (var i = 0; i < paragraphs.length; i++) {
             textArray.push(paragraphs[i].innerText);
             }
-            JSON.stringify(textArray) 
+            JSON.stringify(textArray)
             """;
 
 const stickyHeaderScript = """
@@ -62,7 +62,7 @@ contructDomEditScript(({SendPort p, String s, Mecab m}) details) {
   }
   final editDomScript = """
   var paragraphs = document.querySelectorAll('p, div.p-novel__subtitle-episode, div#novel_ex');
-  
+
   var tokensPP = ${jsonEncode(tokensPerParapgraph)};
   for (let i = 0; i < tokensPP.length; i++) {
     paragraphs[i].innerText = '';
@@ -70,7 +70,7 @@ contructDomEditScript(({SendPort p, String s, Mecab m}) details) {
     var fontsize = parseFloat(window.getComputedStyle(paragraphs[i], null).getPropertyValue('font-size'));
     listNodes.forEach(function(word) {
       var span = document.createElement('span');
-      if (word.s == 'EOS') {
+      if (word.s == 'EOS' || word.s.includes('記号,空白,*,*')) {
         span.innerText = ' '
       } else {
         span.innerText = word.s + '';
@@ -81,7 +81,7 @@ contructDomEditScript(({SendPort p, String s, Mecab m}) details) {
       span.style.cursor = 'pointer';
       span.style.fontSize = fontsize + 10 + 'px';
       span.style.fontWeight = '100';
-     
+
       paragraphs[i].appendChild(span);
     });
   }
@@ -136,16 +136,23 @@ String createEntryToDomScript(DictionaryEntry entry) {
     if (entry.letters[i] != entry.sounds[i]) {
       color = !color;
       scriptBuilder.add(textAdder(
-          text: entry.letters[i], color: color ? 'darkmagenta' : 'darkslateblue', parent: 'pTop', fontSize: 26));
-      scriptBuilder
-          .add(textAdder(text: entry.sounds[i], color: color ? 'darkmagenta' : 'darkslateblue', parent: 'pBot'));
+          text: entry.letters[i],
+          color: color ? 'darkmagenta' : 'darkslateblue',
+          parent: 'pTop',
+          fontSize: 26));
+      scriptBuilder.add(textAdder(
+          text: entry.sounds[i],
+          color: color ? 'darkmagenta' : 'darkslateblue',
+          parent: 'pBot'));
     } else {
-      scriptBuilder.add(textAdder(text: entry.letters[i], parent: 'pTop', fontSize: 26));
+      scriptBuilder
+          .add(textAdder(text: entry.letters[i], parent: 'pTop', fontSize: 26));
       scriptBuilder.add(textAdder(text: entry.sounds[i], parent: 'pBot'));
     }
   }
 
-  scriptBuilder.add(textAdder(text: entry.meanings.join("。 "), parent: 'pMean', fontSize: 18));
+  scriptBuilder.add(textAdder(
+      text: entry.meanings.join("。 "), parent: 'pMean', fontSize: 18));
 
   scriptBuilder.add('stickyElement.appendChild(pTop);');
   scriptBuilder.add('stickyElement.appendChild(pBot);');
@@ -159,7 +166,8 @@ String createEntryToDomScript(DictionaryEntry entry) {
     scriptBuilder.add("kb0.style.border = '2px solid darkslateblue';");
     scriptBuilder.add("kb0.style.borderRadius = '4px';");
 
-    scriptBuilder.add(textAdder(text: k.kanji, parent: 'kb0', fontSize: 26, padding: '2px'));
+    scriptBuilder.add(
+        textAdder(text: k.kanji, parent: 'kb0', fontSize: 26, padding: '2px'));
 
     scriptBuilder.add("var kb1 = document.createElement('div');");
     scriptBuilder.add("kb1.style.display = 'flex';");
@@ -171,22 +179,49 @@ String createEntryToDomScript(DictionaryEntry entry) {
     scriptBuilder.add("var kbON = document.createElement('div');");
     scriptBuilder.add("kbON.style.display = 'flex';");
     scriptBuilder.add(textAdder(text: 'ON', parent: 'kbON', fontSize: 16));
-    scriptBuilder.add(textAdder(text: '_', parent: 'kbON', fontSize: 16, padding: '0 10px 0 0', color: 'white'));
-    scriptBuilder.add(textAdder(text: k.onReading.join('。 '), parent: 'kbON', fontSize: 16, type: 'div'));
+    scriptBuilder.add(textAdder(
+        text: '_',
+        parent: 'kbON',
+        fontSize: 16,
+        padding: '0 10px 0 0',
+        color: 'white'));
+    scriptBuilder.add(textAdder(
+        text: k.onReading.join('。 '),
+        parent: 'kbON',
+        fontSize: 16,
+        type: 'div'));
     scriptBuilder.add('kb1.appendChild(kbON);');
 
     scriptBuilder.add("var kbKUN = document.createElement('div');");
     scriptBuilder.add("kbKUN.style.display = 'flex';");
     scriptBuilder.add("kbKUN.style.borderTop = '1px solid darkslateblue';");
-    scriptBuilder.add(textAdder(text: 'KUN', parent: 'kbKUN', fontSize: 16, padding: '0 10px 0 0', type: 'span'));
-    scriptBuilder.add(textAdder(text: k.kunReadings.join('。 '), parent: 'kbKUN', fontSize: 16, type: 'div'));
+    scriptBuilder.add(textAdder(
+        text: 'KUN',
+        parent: 'kbKUN',
+        fontSize: 16,
+        padding: '0 10px 0 0',
+        type: 'span'));
+    scriptBuilder.add(textAdder(
+        text: k.kunReadings.join('。 '),
+        parent: 'kbKUN',
+        fontSize: 16,
+        type: 'div'));
     scriptBuilder.add("kbKUN.style.borderBottom = '1px solid darkslateblue';");
     scriptBuilder.add('kb1.appendChild(kbKUN);');
 
     scriptBuilder.add("var kbMEAN = document.createElement('div');");
     scriptBuilder.add("kbMEAN.style.display = 'flex';");
-    scriptBuilder.add(textAdder(text: 'ENG', parent: 'kbMEAN', fontSize: 16, padding: '0 10px 0 0', type: 'span'));
-    scriptBuilder.add(textAdder(text: k.meanings.join('。 '), parent: 'kbMEAN', fontSize: 16, type: 'div'));
+    scriptBuilder.add(textAdder(
+        text: 'ENG',
+        parent: 'kbMEAN',
+        fontSize: 16,
+        padding: '0 10px 0 0',
+        type: 'span'));
+    scriptBuilder.add(textAdder(
+        text: k.meanings.join('。 '),
+        parent: 'kbMEAN',
+        fontSize: 16,
+        type: 'div'));
     scriptBuilder.add('kb1.appendChild(kbMEAN);');
 
     scriptBuilder.add('kb0.appendChild(kb1);');

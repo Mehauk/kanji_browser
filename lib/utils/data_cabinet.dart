@@ -14,11 +14,21 @@ class DataCabinet {
     return _instance!;
   }
 
+  void reset() => prefs.clear();
+
+  static const String _TID = "tabId";
+  int get lastID => prefs.getInt(_TID) ?? -1;
+  set lastID(int id) => prefs.setInt(_TID, id);
+
   static const String _CURL = "lastUrl";
-  String get lastUrl => prefs.getString(_CURL) ?? 'https://www.google.com';
+  String get lastUrl => prefs.getString(_CURL)!;
   set lastUrl(String urls) => prefs.setString(_CURL, urls);
 
+  static const String _HC = "hictoryCount";
+  int get lastHC => prefs.getInt(_HC)!;
+  set lastHC(int n) => prefs.setInt(_HC, n);
+
   static const String _KRS = "offSet";
-  double get offset => prefs.getDouble(_KRS) ?? 0;
+  double get offset => prefs.getDouble(_KRS)!;
   set offset(double offset) => prefs.setDouble(_KRS, offset);
 }
