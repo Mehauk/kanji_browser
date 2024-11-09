@@ -14,11 +14,11 @@ class DataCabinet {
     return _instance!;
   }
 
-  static const String CURL = "lastUrl";
-  String get lastUrl => prefs.getString(CURL) ?? 'https://ncode.syosetu.com/n0250js/1/';
-  set lastUrl(String urls) => prefs.setString(CURL, urls);
+  static const String _CURL = "lastUrl";
+  String get lastUrl => prefs.getString(_CURL) ?? 'https://www.google.com';
+  set lastUrl(String urls) => prefs.setString(_CURL, urls);
 
-  static const String KRS = "offSet";
-  double get offset => prefs.getDouble(KRS) ?? 0;
-  set offset(double offset) => prefs.setDouble(KRS, offset);
+  static const String _KRS = "offSet";
+  double get offset => prefs.getDouble(_KRS) ?? 0;
+  set offset(double offset) => prefs.setDouble(_KRS, offset);
 }

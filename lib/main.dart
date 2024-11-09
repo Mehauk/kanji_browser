@@ -25,6 +25,9 @@ class _KBState extends State<KB> {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(home: BrowserScreen());
+    return const MaterialApp(
+      home: BrowserScreen(),
+      debugShowCheckedModeBanner: false,
+    );
   }
 }
