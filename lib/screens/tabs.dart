@@ -304,6 +304,7 @@ class WebViewTab {
           urlChangeCallback(url);
           canProcessDom = true;
           if (url.contains('www.google.com/')) canProcessDom = false;
+          if (DataCabinet().canEditDom) canProcessDom = false;
           isLoadingCallback(true);
           if (currentUrl != url) {
             DataCabinet().offset = 0;

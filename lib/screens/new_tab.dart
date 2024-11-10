@@ -45,43 +45,52 @@ class NewTab extends StatelessWidget {
                   padding: const EdgeInsets.only(
                       left: 6, right: 6, top: 6, bottom: 1),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: TopSearchBar(onSubmit: createTabFromSearch),
-                      ),
+                      const SizedBox(width: 36),
+                      const Expanded(child: SizedBox()),
                       const SizedBox(width: 6),
-                      InkWell(
-                        onTap: () async {
-                          final tabs = await FileCabinet.getTabs();
-                          if (context.mounted) {
-                            showDialog(
-                              context: context,
-                              builder: (context) => Tabs(
-                                tabs: tabs,
-                                onNewTabTriggered: () {},
-                                onTabSelected: onTabSelected,
-                              ),
+                      FutureBuilder(
+                        future: FileCabinet.getTabs(),
+                        builder: (context, snap) {
+                          if (snap.hasData) {
+                            final tabs = snap.data!;
+                            return InkWell(
+                              onTap: () async {
+                                if (context.mounted) {
+                                  showDialog(
+                                    context: context,
+                                    builder: (context) => Tabs(
+                                      tabs: tabs,
+                                      onNewTabTriggered: () {},
+                                      onTabSelected: onTabSelected,
+                                    ),
+                                  );
+                                }
+                              },
+                              child: TabsButton('${snap.data!.length}'),
                             );
+                          } else {
+                            return const TabsButton('');
                           }
                         },
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border.all(color: darkMagenta),
-                            borderRadius:
-                                const BorderRadius.all(Radius.circular(4)),
-                          ),
-                          child: const SizedBox(
-                            width: 30,
-                            height: 30,
-                            child: Center(child: Text("1")),
-                          ),
-                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const Expanded(child: Center(child: Text('NEW TAB'))),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TopSearchBar(onSubmit: createTabFromSearch),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),

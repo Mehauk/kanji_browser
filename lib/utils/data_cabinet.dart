@@ -31,4 +31,8 @@ class DataCabinet {
   static const String _KRS = "offSet";
   double get offset => prefs.getDouble(_KRS)!;
   set offset(double offset) => prefs.setDouble(_KRS, offset);
+
+  static const String _EDB = "canEditDom";
+  bool get canEditDom => prefs.getBool(_EDB) ?? true;
+  set canEditDom(bool b) => prefs.setBool(_EDB, b);
 }

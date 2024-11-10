@@ -34,3 +34,19 @@ class TopSearchBar extends StatelessWidget {
     );
   }
 }
+
+class TabsButton extends StatelessWidget {
+  final String text;
+
+  const TabsButton(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: darkMagenta),
+        borderRadius: const BorderRadius.all(Radius.circular(4)),
+      ),
+      child: SizedBox(width: 30, height: 30, child: Center(child: Text(text))),
+    );
+  }
+}

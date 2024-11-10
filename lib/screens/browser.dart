@@ -19,7 +19,10 @@ class BrowserScreenState extends State<BrowserScreen> {
   bool isNewTab = false;
   bool isFirstPage = true;
 
+  bool _canEditDom = DataCabinet().canEditDom;
+
   final TextEditingController _sc = TextEditingController();
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   late WebViewTab tab;
 
@@ -86,7 +89,65 @@ class BrowserScreenState extends State<BrowserScreen> {
               }
             },
             child: Scaffold(
+              key: _scaffoldKey,
               backgroundColor: ghostWhite,
+              drawer: Drawer(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: EdgeInsets.only(
+                            top: MediaQuery.of(context).padding.top,
+                            bottom: 24),
+                        child: const Column(
+                          children: [
+                            Icon(
+                              Icons.settings_outlined,
+                              color: darkMagenta,
+                              size: 104,
+                            ),
+                            SizedBox(
+                              height: 12,
+                            ),
+                            Text(
+                              'Settings',
+                              style: TextStyle(
+                                fontSize: 28,
+                                color: darkMagenta,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(
+                        color: Colors.black45,
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.construction),
+                        title: const Text('Enable Translation'),
+                        trailing: Switch(
+                          activeColor: darkMagenta,
+                          value: !_canEditDom,
+                          onChanged: (bool value) {
+                            setState(() => _canEditDom = !_canEditDom);
+                            DataCabinet().canEditDom = _canEditDom;
+                          },
+                        ),
+                        onTap: () {
+                          setState(() => _canEditDom = !_canEditDom);
+                          DataCabinet().canEditDom = _canEditDom;
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.refresh),
+                        title: const Text('Refresh Page'),
+                        onTap: tab.refresh,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               body: SafeArea(
                 child: Column(
                   children: [
@@ -97,50 +158,65 @@ class BrowserScreenState extends State<BrowserScreen> {
                             left: 6, right: 6, top: 6, bottom: 1),
                         child: Row(
                           children: [
+                            InkWell(
+                              child: const SizedBox(
+                                width: 26,
+                                height: 30,
+                                child: Icon(
+                                  Icons.settings_outlined,
+                                  color: darkMagenta,
+                                ),
+                              ),
+                              onTap: () =>
+                                  _scaffoldKey.currentState?.openDrawer(),
+                            ),
+                            const SizedBox(width: 6),
                             Expanded(
                                 child: TopSearchBar(
                                     searchController: _sc,
                                     onSubmit: (url) => tab.loadPage(url))),
                             const SizedBox(width: 6),
-                            InkWell(
-                              onTap: () async {
-                                final tabs = await FileCabinet.getTabs();
-                                if (context.mounted) {
-                                  showDialog(
-                                    context: context,
-                                    builder: (context) => Tabs(
-                                      tabs: tabs,
-                                      tabId: tab.id,
-                                      onNewTabTriggered: () => setState(
-                                        () => isNewTab = true,
-                                      ),
-                                      onTabSelected: _onTabSelected,
-                                    ),
-                                  ).then((_) async {
-                                    final tabs = await FileCabinet.getTabs();
-                                    if (tabs.isEmpty) {
-                                      setState(() => isNewTab = true);
-                                    } else {
-                                      final idx = tabs
-                                          .indexWhere((t) => t.id == tab.id);
-                                      if (idx == -1) {
-                                        _onTabSelected(tabs.last);
+                            FutureBuilder(
+                              future: FileCabinet.getTabs(),
+                              builder: (context, snap) {
+                                if (snap.hasData) {
+                                  final tabs = snap.data!;
+                                  return InkWell(
+                                    onTap: () async {
+                                      if (context.mounted) {
+                                        showDialog(
+                                          context: context,
+                                          builder: (context) => Tabs(
+                                            tabs: tabs,
+                                            tabId: tab.id,
+                                            onNewTabTriggered: () => setState(
+                                              () => isNewTab = true,
+                                            ),
+                                            onTabSelected: _onTabSelected,
+                                          ),
+                                        ).then((_) async {
+                                          final tabs =
+                                              await FileCabinet.getTabs();
+                                          if (tabs.isEmpty) {
+                                            setState(() => isNewTab = true);
+                                          } else {
+                                            final idx = tabs.indexWhere(
+                                                (t) => t.id == tab.id);
+                                            if (idx == -1) {
+                                              _onTabSelected(tabs.last);
+                                            }
+                                          }
+                                        });
                                       }
-                                    }
-                                  });
+                                    },
+                                    child: TabsButton(
+                                      '${snap.data!.length}',
+                                    ),
+                                  );
+                                } else {
+                                  return const TabsButton('');
                                 }
                               },
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: darkMagenta),
-                                  borderRadius: const BorderRadius.all(
-                                      Radius.circular(4)),
-                                ),
-                                child: const SizedBox(
-                                    width: 30,
-                                    height: 30,
-                                    child: Center(child: Text("1"))),
-                              ),
                             ),
                           ],
                         ),
