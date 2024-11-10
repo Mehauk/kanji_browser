@@ -30,6 +30,7 @@ class Tabs extends StatefulWidget {
 }
 
 class _TabsState extends State<Tabs> {
+  final GlobalKey<AnimatedListState> _listKey = GlobalKey<AnimatedListState>();
   final ScrollController _controller = ScrollController();
   GlobalKey? key;
 
@@ -51,10 +52,87 @@ class _TabsState extends State<Tabs> {
   }
 
   void removeTab(TabRecord td) async {
-    FileCabinet.removeTab(td.id);
     final index = widget.tabs.indexWhere((t) => t.id == td.id);
     widget.tabs.removeAt(index);
-    setState(() {});
+    _listKey.currentState?.removeItem(
+      index,
+      (c, anim) {
+        return SlideTransition(
+          position: anim.drive(
+            Tween<Offset>(
+              end: const Offset(0, 0),
+              begin: const Offset(1.0, 0),
+            ).chain(CurveTween(curve: Curves.easeOut)),
+          ),
+          child: FadeTransition(
+            opacity: anim,
+            child: _TabCard(
+              td,
+              widget.tabId ?? -1,
+              onTabSelected: (_) {},
+              onTabDeleted: (_) {},
+            ),
+          ),
+        );
+      },
+    );
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.transparent,
+      builder: (BuildContext context) {
+        Future.delayed(const Duration(seconds: 3)).then((_) {
+          if (context.mounted) Navigator.pop(context);
+        });
+        return Dialog(
+          alignment: Alignment.bottomCenter,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          backgroundColor: Colors.black54,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 0.0,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Tab Closed',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16.0,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context, -1);
+                  },
+                  child: const Text(
+                    'Undo',
+                    style: TextStyle(
+                      color: Colors.cyanAccent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ).then((value) {
+      if (value != -1) {
+        FileCabinet.removeTab(td.id);
+      } else {
+        widget.tabs.insert(index, td);
+        _listKey.currentState?.insertItem(index);
+      }
+    });
   }
 
   @override
@@ -68,10 +146,11 @@ class _TabsState extends State<Tabs> {
     return Scaffold(
       body: Padding(
         padding: const EdgeInsets.all(8.0),
-        child: ListView.builder(
-          itemCount: widget.tabs.length + 1,
+        child: AnimatedList(
+          key: _listKey,
+          initialItemCount: widget.tabs.length + 1,
           controller: _controller,
-          itemBuilder: (BuildContext context, int index) {
+          itemBuilder: (context, index, anim) {
             if (index == widget.tabs.length) {
               return const SizedBox(height: 300);
             }
@@ -178,6 +257,7 @@ class WebViewTab {
   bool canProcessDom = true;
   bool processingDom = false;
   bool scrollListnerSet = false;
+  double offsetOverride = 0;
 
   final void Function(bool isLoad) isLoadingCallback;
   final void Function(String url) urlChangeCallback;
@@ -191,6 +271,7 @@ class WebViewTab {
       );
 
   void changeTab(TabRecord tab) {
+    offsetOverride = tab.offset;
     id = tab.id;
     currentUrl = tab.currentUrl;
     title = tab.title;
@@ -242,6 +323,10 @@ class WebViewTab {
           title = (await controller.getTitle()) ?? '';
           FileCabinet.updateTab(tabDetails);
           isLoadingCallback(false);
+          if (offsetOverride != 0) {
+            controller.scrollTo(0, offsetOverride.floor());
+            offsetOverride = 0;
+          }
         },
       ),
     );
