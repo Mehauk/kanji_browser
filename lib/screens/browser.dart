@@ -58,7 +58,6 @@ class BrowserScreenState extends State<BrowserScreen> {
       saveTabDetails(tabDetails);
       _initControllers();
     } else {
-      print(tabDetails);
       await FileCabinet.updateTab(tab.tabDetails);
       saveTabDetails(tabDetails);
       _sc.text = tabDetails.currentUrl;

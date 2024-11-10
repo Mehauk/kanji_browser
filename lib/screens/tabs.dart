@@ -31,7 +31,6 @@ class Tabs extends StatefulWidget {
 
 class _TabsState extends State<Tabs> {
   final ScrollController _controller = ScrollController();
-  late List<TabRecord> tabs = widget.tabs;
   GlobalKey? key;
 
   @override
@@ -53,8 +52,8 @@ class _TabsState extends State<Tabs> {
 
   void removeTab(TabRecord td) async {
     FileCabinet.removeTab(td.id);
-    final index = tabs.indexWhere((t) => t.id == td.id);
-    tabs.removeAt(index);
+    final index = widget.tabs.indexWhere((t) => t.id == td.id);
+    widget.tabs.removeAt(index);
     setState(() {});
   }
 

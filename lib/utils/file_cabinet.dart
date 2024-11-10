@@ -29,7 +29,8 @@ abstract class FileCabinet {
   static const int TOTAL_SOUNDS = 215;
 
   static Database? db_;
-  static List<TabRecord>? _tabs;
+
+  static List<TabRecord>? tabs;
 
   static Future<Database> _getDB() async {
     if (db_ != null) return db_!;
@@ -200,11 +201,11 @@ abstract class FileCabinet {
   }
 
   static Future<List<TabRecord>> getTabs() async {
-    _tabs ??= await _readTabs();
-    return _tabs!;
+    tabs ??= await _getTabs();
+    return tabs!;
   }
 
-  static Future<List<TabRecord>> _readTabs() async {
+  static Future<List<TabRecord>> _getTabs() async {
     final db = await _getDB();
     final List<Map<String, dynamic>> maps = await db.query(TABS_TABLE);
 
@@ -243,26 +244,24 @@ abstract class FileCabinet {
       offset: offset,
     );
 
-    _tabs ??= await _readTabs();
-
-    _tabs!.add(tab);
-
+    tabs?.add(tab);
     return tab;
   }
 
   static Future<int> updateTab(TabRecord tab) async {
     final db = await _getDB();
 
-    _tabs ??= await _readTabs();
-    int index = _tabs!.indexWhere((t) => t.id == tab.id);
+    List<Map<String, dynamic>> existingTab = await db.query(
+      TABS_TABLE,
+      where: 'id = ?',
+      whereArgs: [tab.id],
+    );
 
     // If the tab exists, update the record
-    if (index != -1) {
-      _tabs![index] = tab;
-
+    if (existingTab.isNotEmpty) {
       int? tabId = tab.id;
-      return await db.update(
-        'tabs',
+      final id = await db.update(
+        TABS_TABLE,
         {
           'id': tab.id,
           'currentUrl': tab.currentUrl,
@@ -273,15 +272,16 @@ abstract class FileCabinet {
         where: 'id = ?',
         whereArgs: [tabId],
       );
+
+      int? idx = tabs?.indexWhere((t) => t.id == tab.id);
+      if (idx != null) tabs?[idx] = tab;
+      return id;
     }
     return -1;
   }
 
   static Future<void> removeTab(int id) async {
     final db = await _getDB();
-    final id_ = await db.delete(TABS_TABLE, where: "id = ?", whereArgs: [id]);
-    _tabs ??= await getTabs();
-    final index = _tabs!.indexWhere((t) => t.id == id_);
-    if (index != -1) _tabs!.removeAt(index);
+    await db.delete(TABS_TABLE, where: "id = ?", whereArgs: [id]);
   }
 }
