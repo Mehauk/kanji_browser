@@ -62,7 +62,7 @@ contructDomEditScript(({SendPort p, String s, Mecab m}) details) {
   }
   final editDomScript = """
   var paragraphs = document.querySelectorAll('p, div.p-novel__subtitle-episode, div#novel_ex');
-
+  const englishRegExp = /^[a-zA-Z0-9.,;!?()"'\\s]+\$/
   var tokensPP = ${jsonEncode(tokensPerParapgraph)};
   for (let i = 0; i < tokensPP.length; i++) {
     paragraphs[i].innerText = '';
@@ -73,7 +73,9 @@ contructDomEditScript(({SendPort p, String s, Mecab m}) details) {
       if (word.s == 'EOS' || word.s.includes('記号,空白,*,*')) {
         span.innerText = ' '
       } else {
-        span.innerText = word.s + '';
+        var ttext = word.s;
+        if (englishRegExp.test(ttext)) ttext += ' ';
+        span.innerText = ttext;
         span.onclick = function() {
           Flutter.postMessage(word.s + "\t" + word.f.join(','));
         };

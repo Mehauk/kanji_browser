@@ -255,33 +255,33 @@ abstract class FileCabinet {
 
     _tabs ??= await _readTabs();
     int index = _tabs!.indexWhere((t) => t.id == tab.id);
-    _tabs![index] = tab;
 
-    return await db.insert(
-      'Tabs',
-      {
-        'id': tab.id,
-        'currentUrl': tab.currentUrl,
-        'title': tab.title,
-        'historyCount': tab.historyCount,
-        'offset': tab.offset,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    // If the tab exists, update the record
+    if (index != -1) {
+      _tabs![index] = tab;
+
+      int? tabId = tab.id;
+      return await db.update(
+        'tabs',
+        {
+          'id': tab.id,
+          'currentUrl': tab.currentUrl,
+          'title': tab.title,
+          'historyCount': tab.historyCount,
+          'offset': tab.offset,
+        },
+        where: 'id = ?',
+        whereArgs: [tabId],
+      );
+    }
+    return -1;
   }
 
-  Future<void> removeTabs(List<int> ids) async {
+  static Future<void> removeTab(int id) async {
     final db = await _getDB();
-
-    if (ids.isNotEmpty) {
-      String placeholders = List.generate(ids.length, (_) => '?').join(', ');
-      await db.delete(
-        'Tabs',
-        where: 'id IN ($placeholders)',
-        whereArgs: ids,
-      );
-    } else {
-      await db.delete('Tabs');
-    }
+    final id_ = await db.delete(TABS_TABLE, where: "id = ?", whereArgs: [id]);
+    _tabs ??= await getTabs();
+    final index = _tabs!.indexWhere((t) => t.id == id_);
+    if (index != -1) _tabs!.removeAt(index);
   }
 }

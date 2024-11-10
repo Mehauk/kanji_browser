@@ -31,6 +31,7 @@ class Tabs extends StatefulWidget {
 
 class _TabsState extends State<Tabs> {
   final ScrollController _controller = ScrollController();
+  late List<TabRecord> tabs = widget.tabs;
   GlobalKey? key;
 
   @override
@@ -48,6 +49,13 @@ class _TabsState extends State<Tabs> {
       final offset = position.dy;
       _controller.jumpTo(offset);
     }
+  }
+
+  void removeTab(TabRecord td) async {
+    FileCabinet.removeTab(td.id);
+    final index = tabs.indexWhere((t) => t.id == td.id);
+    tabs.removeAt(index);
+    setState(() {});
   }
 
   @override
@@ -81,6 +89,7 @@ class _TabsState extends State<Tabs> {
               tab,
               widget.tabId ?? -1,
               onTabSelected: widget.onTabSelected,
+              onTabDeleted: removeTab,
               key: key_,
             );
           },
@@ -99,11 +108,13 @@ class _TabsState extends State<Tabs> {
 
 class _TabCard extends StatelessWidget {
   final void Function(TabRecord) onTabSelected;
+  final void Function(TabRecord) onTabDeleted;
   const _TabCard(
     this.tab,
     this.selectedId, {
     super.key,
     required this.onTabSelected,
+    required this.onTabDeleted,
   });
 
   final TabRecord tab;
@@ -149,7 +160,10 @@ class _TabCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              const InkWell(child: Icon(Icons.close, size: 24)),
+              InkWell(
+                onTap: () => onTabDeleted(tab),
+                child: const Icon(Icons.close, size: 24),
+              ),
             ],
           ),
         ),

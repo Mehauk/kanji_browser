@@ -58,10 +58,11 @@ class BrowserScreenState extends State<BrowserScreen> {
       saveTabDetails(tabDetails);
       _initControllers();
     } else {
+      print(tabDetails);
       await FileCabinet.updateTab(tab.tabDetails);
       saveTabDetails(tabDetails);
       _sc.text = tabDetails.currentUrl;
-      tab.refresh();
+      tab.changeTab(tabDetails);
     }
   }
 
@@ -116,7 +117,18 @@ class BrowserScreenState extends State<BrowserScreen> {
                                       ),
                                       onTabSelected: _onTabSelected,
                                     ),
-                                  );
+                                  ).then((_) async {
+                                    final tabs = await FileCabinet.getTabs();
+                                    if (tabs.isEmpty) {
+                                      setState(() => isNewTab = true);
+                                    } else {
+                                      final idx = tabs
+                                          .indexWhere((t) => t.id == tab.id);
+                                      if (idx == -1) {
+                                        _onTabSelected(tabs.last);
+                                      }
+                                    }
+                                  });
                                 }
                               },
                               child: DecoratedBox(
