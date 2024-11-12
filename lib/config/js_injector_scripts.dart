@@ -15,6 +15,7 @@ const extractPsScript = """
 
 const stickyHeaderScript = """
   var stickyElement = document.getElementById('stickyCurrentWord0011992');
+
   if (!stickyElement) {
     stickyElement = document.createElement('div');
     stickyElement.id = 'stickyCurrentWord0011992';
@@ -31,8 +32,27 @@ const stickyHeaderScript = """
     stickyElement.style.gap = '2px';
     stickyElement.style.backgroundColor = 'ghostwhite';
 
-    stickyElement.onclick = function() {
+    stickyElement.onclick = function(e) {
+      e.stopPropagation();
       stickyElement.innerHTML = '';
+    };
+
+    let touchStartY = 0;
+    let touchEndY = 0;
+
+    stickyElement.ontouchstart = function(e) {
+      const touch = e.touches[0];
+      touchStartY = touch.pageY;
+    };
+
+    stickyElement.ontouchend = function(e) {
+      const touch = e.changedTouches[0];
+      touchEndY = touch.pageY;
+
+      const diffY = touchEndY - touchStartY;
+      if (diffY < 0) {
+        stickyElement.innerHTML = '';
+      }
     };
 
     document.body.insertBefore(stickyElement, document.body.firstChild);

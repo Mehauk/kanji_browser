@@ -323,7 +323,6 @@ class WebViewTab {
           if (!processingDom) setScollListener();
           title = (await controller.getTitle()) ?? '';
           FileCabinet.updateTab(tabDetails);
-          isLoadingCallback(false);
           if (offsetOverride != 0) {
             controller.scrollTo(0, offsetOverride.floor());
             offsetOverride = 0;
@@ -340,10 +339,13 @@ class WebViewTab {
   }
 
   void setScollListener() async {
-    if (scrollListnerSet) return;
-    scrollListnerSet = true;
-    await controller.scrollTo(0, DataCabinet().offset.floor());
-    controller.setOnScrollPositionChange((spc) => DataCabinet().offset = spc.y);
+    if (!scrollListnerSet) {
+      scrollListnerSet = true;
+      await controller.scrollTo(0, DataCabinet().offset.floor());
+      controller
+          .setOnScrollPositionChange((spc) => DataCabinet().offset = spc.y);
+    }
+    isLoadingCallback(false);
   }
 
   void editDom() async {
