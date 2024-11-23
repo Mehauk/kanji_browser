@@ -1,0 +1,2 @@
+- Make selection behind sticky impossible (use stack and show kanji breakdown in flutter widget)
+- highlight last selected word until next selection

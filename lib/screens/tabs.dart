@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'package:flutter/material.dart';
 import 'package:kanji_browser/config/colors.dart';
 import 'package:kanji_browser/config/js_injector_scripts.dart';
+import 'package:kanji_browser/controllers.dart/selected_word_controller.dart';
 import 'package:kanji_browser/models/dictionary_entry.dart';
 import 'package:kanji_browser/utils/data_cabinet.dart';
 import 'package:kanji_browser/utils/file_cabinet.dart';
@@ -334,7 +335,7 @@ class WebViewTab {
         onMessageReceived: (message) async {
       final token = TokenNode(message.message);
       final DictionaryEntry entry = await DictionaryEntry.fromTokenNode(token);
-      controller.runJavaScript(createEntryToDomScript(entry));
+      selectedWordController.add(entry);
     });
   }
 

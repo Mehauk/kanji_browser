@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:kanji_browser/config/colors.dart';
+import 'package:kanji_browser/controllers.dart/selected_word_controller.dart';
+import 'package:kanji_browser/models/dictionary_entry.dart';
 import 'package:kanji_browser/screens/new_tab.dart';
 import 'package:kanji_browser/screens/tabs.dart';
+import 'package:kanji_browser/ui/kanji_breakdown.dart';
 import 'package:kanji_browser/ui/search_bar.dart';
 import 'package:kanji_browser/utils/data_cabinet.dart';
 import 'package:kanji_browser/utils/file_cabinet.dart';
@@ -15,6 +20,9 @@ class BrowserScreen extends StatefulWidget {
 }
 
 class BrowserScreenState extends State<BrowserScreen> {
+  DictionaryEntry? entry;
+  StreamSubscription? sub;
+
   bool isLoading = true;
   bool isNewTab = false;
   bool isFirstPage = true;
@@ -35,6 +43,16 @@ class BrowserScreenState extends State<BrowserScreen> {
       isFirstPage = false;
       _initControllers();
     }
+
+    sub = selectedWordController.stream.listen((entry_) {
+      setState(() => entry = entry_);
+    });
+  }
+
+  @override
+  void dispose() {
+    sub?.cancel();
+    super.dispose();
   }
 
   void _initControllers() {
@@ -222,7 +240,14 @@ class BrowserScreenState extends State<BrowserScreen> {
                         ),
                       ),
                     ),
-                    Expanded(child: WebViewWidget(controller: tab.controller)),
+                    Expanded(
+                      child: Stack(
+                        children: [
+                          WebViewWidget(controller: tab.controller),
+                          KanjiBreakdown(entry),
+                        ],
+                      ),
+                    ),
                     if (isLoading)
                       const DecoratedBox(
                         decoration: BoxDecoration(
