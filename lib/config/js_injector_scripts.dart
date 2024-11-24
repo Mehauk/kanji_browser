@@ -26,10 +26,12 @@ contructDomEditScript(({SendPort p, String s, Mecab m}) details) {
   var paragraphs = document.querySelectorAll('p, div.p-novel__subtitle-episode, div#novel_ex');
   const englishRegExp = /^[a-zA-Z0-9.,;!?()"'\\s]+\$/
   var tokensPP = ${jsonEncode(tokensPerParapgraph)};
+  var previouslyClicked = null;
   for (let i = 0; i < tokensPP.length; i++) {
     paragraphs[i].innerText = '';
     var listNodes = tokensPP[i];
     var fontsize = parseFloat(window.getComputedStyle(paragraphs[i], null).getPropertyValue('font-size'));
+    var bgcolor = window.getComputedStyle(paragraphs[i], null).getPropertyValue('background-color');
     listNodes.forEach(function(word) {
       var span = document.createElement('span');
       if (word.s == 'EOS' || word.s.includes('記号,空白,*,*')) {
@@ -38,9 +40,16 @@ contructDomEditScript(({SendPort p, String s, Mecab m}) details) {
         var ttext = word.s;
         if (englishRegExp.test(ttext)) ttext += ' ';
         span.innerText = ttext;
-        span.onclick = function() {
-          Flutter.postMessage(word.s + "\t" + word.f.join(','));
-        };
+        if (ttext.trim() !== '') {
+          span.onclick = function() {
+            if (previouslyClicked !== null) {
+              previouslyClicked.style.backgroundColor = bgcolor;
+            }
+            previouslyClicked = span;
+            span.style.backgroundColor = 'rgba(0, 255, 125, .3)';
+            Flutter.postMessage(word.s + "\t" + word.f.join(','));
+          };
+        }
       }
       span.style.cursor = 'pointer';
       span.style.fontSize = fontsize + 10 + 'px';
