@@ -35,4 +35,11 @@ class DataCabinet {
   static const String _EDB = "canEditDom";
   bool get canEditDom => prefs.getBool(_EDB) ?? true;
   set canEditDom(bool b) => prefs.setBool(_EDB, b);
+
+  static const String _WORD = "lastWord";
+  String? get lastWord => prefs.getString(_WORD);
+  set lastWord(String? wordJson) {
+    if (wordJson != null) prefs.setString(_WORD, wordJson);
+    prefs.remove(_WORD);
+  }
 }

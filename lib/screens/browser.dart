@@ -45,6 +45,7 @@ class BrowserScreenState extends State<BrowserScreen> {
     }
 
     sub = selectedWordController.stream.listen((entry_) {
+      DataCabinet().lastWord = entry_?.toString();
       setState(() => entry = entry_);
     });
   }

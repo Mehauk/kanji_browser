@@ -256,7 +256,6 @@ class WebViewTab {
   String currentUrl;
   String title = '';
   bool canProcessDom = true;
-  bool processingDom = false;
   bool scrollListnerSet = false;
   double offsetOverride = 0;
 
@@ -302,31 +301,31 @@ class WebViewTab {
     controller.setNavigationDelegate(
       NavigationDelegate(
         onPageStarted: (String url) {
+          isLoadingCallback(true);
           urlChangeCallback(url);
           canProcessDom = true;
           if (url.contains('www.google.com/')) canProcessDom = false;
-          if (DataCabinet().canEditDom) canProcessDom = false;
-          isLoadingCallback(true);
+          if (!DataCabinet().canEditDom) canProcessDom = false;
           if (currentUrl != url) {
             DataCabinet().offset = 0;
             DataCabinet().lastUrl = url;
             DataCabinet().lastHC += 1;
             currentUrl = url;
+            selectedWordController.add(null);
           }
         },
-        onProgress: (int progress) {
+        onProgress: (int progress) async {
           if (progress == 100 && canProcessDom) {
             canProcessDom = false;
-            editDom();
-          }
-        },
-        onPageFinished: (String _) async {
-          if (!processingDom) setScollListener();
-          title = (await controller.getTitle()) ?? '';
-          FileCabinet.updateTab(tabDetails);
-          if (offsetOverride != 0) {
-            controller.scrollTo(0, offsetOverride.floor());
-            offsetOverride = 0;
+            await editDom();
+            title = (await controller.getTitle()) ?? '';
+            FileCabinet.updateTab(tabDetails);
+            if (offsetOverride != 0) {
+              controller.scrollTo(0, offsetOverride.floor());
+              offsetOverride = 0;
+            }
+            selectedWordController.add(DataCabinet().lastWord);
+            isLoadingCallback(false);
           }
         },
       ),
@@ -339,18 +338,7 @@ class WebViewTab {
     });
   }
 
-  void setScollListener() async {
-    if (!scrollListnerSet) {
-      scrollListnerSet = true;
-      await controller.scrollTo(0, DataCabinet().offset.floor());
-      controller
-          .setOnScrollPositionChange((spc) => DataCabinet().offset = spc.y);
-    }
-    isLoadingCallback(false);
-  }
-
-  void editDom() async {
-    processingDom = true;
+  Future<void> editDom() async {
     final res = await controller.runJavaScriptReturningResult(extractPsScript)
         as String;
 
@@ -364,10 +352,16 @@ class WebViewTab {
     p.close();
 
     await controller.runJavaScript(domEditScript);
-    processingDom = false;
 
-    if (canProcessDom) {
-      setScollListener();
+    setScollListener();
+  }
+
+  void setScollListener() async {
+    if (!scrollListnerSet) {
+      scrollListnerSet = true;
+      await controller.scrollTo(0, DataCabinet().offset.floor());
+      controller
+          .setOnScrollPositionChange((spc) => DataCabinet().offset = spc.y);
     }
   }
 }

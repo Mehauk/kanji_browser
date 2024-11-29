@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:kanji_browser/utils/file_cabinet.dart';
 import 'package:mecab_dart/mecab_dart.dart';
 
@@ -42,6 +44,9 @@ class DictionaryEntry {
         "frequency": frequency,
       };
 
+  @override
+  String toString() => json.encode(toMap());
+
   static Future<DictionaryEntry> fromTokenNode(TokenNode node) async {
     // vars
     String word = node.surface;
@@ -70,7 +75,9 @@ class DictionaryEntry {
 
     // kanji lookups
     List<KanjiEntry> kanjis =
-        (await FileCabinet.getKanjiSounds(wordMap["letters"] as String)).map((e) => KanjiEntry(e)).toList();
+        (await FileCabinet.getKanjiSounds(wordMap["letters"] as String))
+            .map((e) => KanjiEntry(e))
+            .toList();
 
     // update Dictionary Entry
     return DictionaryEntry(wordMap, kanjis: kanjis);
