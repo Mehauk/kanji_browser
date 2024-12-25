@@ -27,8 +27,6 @@ class BrowserScreenState extends State<BrowserScreen> {
   bool isNewTab = false;
   bool isFirstPage = true;
 
-  bool _canEditDom = DataCabinet().canEditDom;
-
   final TextEditingController _sc = TextEditingController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -110,63 +108,6 @@ class BrowserScreenState extends State<BrowserScreen> {
             child: Scaffold(
               key: _scaffoldKey,
               backgroundColor: ghostWhite,
-              drawer: Drawer(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        padding: EdgeInsets.only(
-                            top: MediaQuery.of(context).padding.top,
-                            bottom: 24),
-                        child: const Column(
-                          children: [
-                            Icon(
-                              Icons.settings_outlined,
-                              color: darkMagenta,
-                              size: 104,
-                            ),
-                            SizedBox(
-                              height: 12,
-                            ),
-                            Text(
-                              'Settings',
-                              style: TextStyle(
-                                fontSize: 28,
-                                color: darkMagenta,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Divider(
-                        color: Colors.black45,
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.construction),
-                        title: const Text('Enable Translation'),
-                        trailing: Switch(
-                          activeColor: darkMagenta,
-                          value: !_canEditDom,
-                          onChanged: (bool value) {
-                            setState(() => _canEditDom = !_canEditDom);
-                            DataCabinet().canEditDom = _canEditDom;
-                          },
-                        ),
-                        onTap: () {
-                          setState(() => _canEditDom = !_canEditDom);
-                          DataCabinet().canEditDom = _canEditDom;
-                        },
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.refresh),
-                        title: const Text('Refresh Page'),
-                        onTap: tab.refresh,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
               body: SafeArea(
                 child: Column(
                   children: [
@@ -178,16 +119,15 @@ class BrowserScreenState extends State<BrowserScreen> {
                         child: Row(
                           children: [
                             InkWell(
+                              onTap: tab.refresh,
                               child: const SizedBox(
                                 width: 26,
                                 height: 30,
                                 child: Icon(
-                                  Icons.settings_outlined,
+                                  Icons.refresh,
                                   color: darkMagenta,
                                 ),
                               ),
-                              onTap: () =>
-                                  _scaffoldKey.currentState?.openDrawer(),
                             ),
                             const SizedBox(width: 6),
                             Expanded(

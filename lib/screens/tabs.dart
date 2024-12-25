@@ -300,12 +300,17 @@ class WebViewTab {
     controller.setJavaScriptMode(JavaScriptMode.unrestricted);
     controller.setNavigationDelegate(
       NavigationDelegate(
+        // onHttpError: (e) => print(e),
+        // onWebResourceError: (e) => print(e),
         onPageStarted: (String url) {
-          isLoadingCallback(true);
-          urlChangeCallback(url);
           canProcessDom = true;
-          if (url.contains('www.google.com/')) canProcessDom = false;
-          if (!DataCabinet().canEditDom) canProcessDom = false;
+          isLoadingCallback(false);
+          if (url.contains('www.google.com/')) {
+            canProcessDom = false;
+          } else {
+            isLoadingCallback(true);
+          }
+          urlChangeCallback(url);
           if (currentUrl != url) {
             DataCabinet().offset = 0;
             DataCabinet().lastUrl = url;
@@ -315,7 +320,7 @@ class WebViewTab {
           }
         },
         onProgress: (int progress) async {
-          if (progress == 100 && canProcessDom) {
+          if (progress > 40 && canProcessDom) {
             canProcessDom = false;
             await editDom();
             title = (await controller.getTitle()) ?? '';
@@ -360,8 +365,9 @@ class WebViewTab {
     if (!scrollListnerSet) {
       scrollListnerSet = true;
       await controller.scrollTo(0, DataCabinet().offset.floor());
-      controller
-          .setOnScrollPositionChange((spc) => DataCabinet().offset = spc.y);
+      controller.setOnScrollPositionChange((spc) {
+        DataCabinet().offset = spc.y;
+      });
     }
   }
 }
