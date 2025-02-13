@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:kanji_browser/config/colors.dart';
 import 'package:kanji_browser/controllers.dart/selected_word_controller.dart';
@@ -10,6 +11,7 @@ import 'package:kanji_browser/ui/kanji_breakdown.dart';
 import 'package:kanji_browser/ui/search_bar.dart';
 import 'package:kanji_browser/utils/data_cabinet.dart';
 import 'package:kanji_browser/utils/file_cabinet.dart';
+import 'package:kanji_browser/utils/vertical_drag_r.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class BrowserScreen extends StatefulWidget {
@@ -63,23 +65,16 @@ class BrowserScreenState extends State<BrowserScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => tab.refresh());
   }
 
-  void saveTabDetails(TabRecord tabDetails) {
-    DataCabinet().lastID = tabDetails.id;
-    DataCabinet().lastUrl = tabDetails.currentUrl;
-    DataCabinet().lastHC = tabDetails.historyCount;
-    DataCabinet().offset = tabDetails.offset;
-  }
-
   void _onTabCreated(TabRecord tabDetails) async {
     setState(() => isNewTab = false);
 
     if (isFirstPage) {
       isFirstPage = false;
-      saveTabDetails(tabDetails);
+      DataCabinet.saveTabDetails(tabDetails);
       _initControllers();
     } else {
       await FileCabinet.updateTab(tab.tabDetails);
-      saveTabDetails(tabDetails);
+      DataCabinet.saveTabDetails(tabDetails);
       _sc.text = tabDetails.currentUrl;
       tab.changeTab(tabDetails);
     }
@@ -87,8 +82,9 @@ class BrowserScreenState extends State<BrowserScreen> {
 
   void _onTabSelected(TabRecord tabDetails) async {
     await FileCabinet.updateTab(tab.tabDetails);
-    saveTabDetails(tabDetails);
+    DataCabinet.saveTabDetails(tabDetails);
     _sc.text = tabDetails.currentUrl;
+    isNewTab = false;
     tab.changeTab(tabDetails);
   }
 
@@ -184,24 +180,55 @@ class BrowserScreenState extends State<BrowserScreen> {
                     Expanded(
                       child: Stack(
                         children: [
-                          WebViewWidget(controller: tab.controller),
-                          KanjiBreakdown(entry),
+                          WebViewWidget(
+                            controller: tab.controller,
+                            gestureRecognizers: {
+                              Factory(() => VerticalDragR2()
+                                ..pullDownCallBack = () {
+                                  tab.controller.getScrollPosition().then((v) {
+                                    if (v.dy == 0.0) {
+                                      if (DataCabinet().offset != 0.0) {
+                                        DataCabinet().offset = 0.0;
+                                        return;
+                                      }
+                                      tab.refresh();
+                                    }
+                                  });
+                                })
+                            },
+                          ),
+                          if (!isLoading) KanjiBreakdown(entry),
+                          if (isLoading)
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                    colors: [slateBlue, darkMagenta]),
+                                borderRadius: const BorderRadius.only(
+                                  bottomLeft: Radius.circular(12),
+                                  bottomRight: Radius.circular(12),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.6),
+                                    blurRadius: entry == null
+                                        ? 2.0
+                                        : 5.0, // Spread of the shadow
+                                    offset: Offset(0, entry == null ? 5.0 : 12),
+                                    spreadRadius:
+                                        0, // Optional: spread of the shadow
+                                  ),
+                                ],
+                              ),
+                              child: const SizedBox(
+                                height: 4,
+                                child: LinearProgressIndicator(
+                                    color: Colors.white,
+                                    backgroundColor: Colors.transparent),
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                    if (isLoading)
-                      const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient:
-                              LinearGradient(colors: [slateBlue, darkMagenta]),
-                        ),
-                        child: SizedBox(
-                          height: 3,
-                          child: LinearProgressIndicator(
-                              color: Colors.white,
-                              backgroundColor: Colors.transparent),
-                        ),
-                      ),
                   ],
                 ),
               ),

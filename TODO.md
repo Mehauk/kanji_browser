@@ -1,10 +1,12 @@
 ### KB
-- FIX inf loading bug: was stuck on 49%, hack fixed for now: add timer after 3 sec just parse.
 - Context menu (FOR UKEYYO) + open in new tab
-- Fix Tabs
+- parse higlight/context selected text
 - FIX images
 - FIX romaji
-- ADD pull to refresh
+- FIX urls in p tags
+- FIX p with href
+- Do caching pages and scorlls between tabs (only update on refresh if internet)
+- AI translate button
 
 ### ZED
 - Fix close tab bug

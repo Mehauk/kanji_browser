@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:isolate';
 
 import 'package:flutter/material.dart';
@@ -35,6 +36,10 @@ class _TabsState extends State<Tabs> {
   final ScrollController _controller = ScrollController();
   GlobalKey? key;
 
+  bool showUndo = false;
+  (int index, TabRecord rec)? tabToRemove;
+  Timer? undoTimer;
+
   @override
   void initState() {
     super.initState();
@@ -54,7 +59,12 @@ class _TabsState extends State<Tabs> {
 
   void removeTab(TabRecord td) async {
     final index = widget.tabs.indexWhere((t) => t.id == td.id);
+    tabToRemove = (index, td);
     widget.tabs.removeAt(index);
+    DataCabinet().lastID = widget.tabs.lastOrNull?.id ?? -1;
+    widget.tabs
+        .where((t) => t.id == DataCabinet().lastID)
+        .forEach((t) => DataCabinet.saveTabDetails(t));
     _listKey.currentState?.removeItem(
       index,
       (c, anim) {
@@ -78,66 +88,33 @@ class _TabsState extends State<Tabs> {
       },
     );
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: Colors.transparent,
-      builder: (BuildContext context) {
-        Future.delayed(const Duration(seconds: 3)).then((_) {
-          if (context.mounted) Navigator.pop(context);
-        });
-        return Dialog(
-          alignment: Alignment.bottomCenter,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          backgroundColor: Colors.black54,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 0.0,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Tab Closed',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16.0,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(context, -1);
-                  },
-                  child: const Text(
-                    'Undo',
-                    style: TextStyle(
-                      color: Colors.cyanAccent,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    ).then((value) {
-      if (value != -1) {
-        FileCabinet.removeTab(td.id);
-      } else {
-        widget.tabs.insert(index, td);
-        _listKey.currentState?.insertItem(index);
+    triggerUndoButton();
+  }
+
+  void triggerUndoButton() {
+    setState(() => showUndo = true);
+
+    undoTimer = Timer(const Duration(seconds: 3), () {
+      if (tabToRemove != null) {
+        FileCabinet.removeTab(tabToRemove!.$2.id);
       }
+      setState(() => showUndo = false);
     });
+  }
+
+  void handleUndo() {
+    undoTimer?.cancel();
+    if (tabToRemove != null) {
+      _listKey.currentState!.insertItem(tabToRemove!.$1);
+      widget.tabs.insert(tabToRemove!.$1, tabToRemove!.$2);
+    }
+    tabToRemove = null;
+    setState(() => showUndo = false);
   }
 
   @override
   void dispose() {
+    undoTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -145,34 +122,66 @@ class _TabsState extends State<Tabs> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: AnimatedList(
-          key: _listKey,
-          initialItemCount: widget.tabs.length + 1,
-          controller: _controller,
-          itemBuilder: (context, index, anim) {
-            if (index == widget.tabs.length) {
-              return const SizedBox(height: 300);
-            }
+      body: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: AnimatedList(
+              key: _listKey,
+              initialItemCount: widget.tabs.length + 1,
+              controller: _controller,
+              itemBuilder: (context, index, anim) {
+                if (index == widget.tabs.length) {
+                  return const SizedBox(height: 300);
+                }
 
-            final tab = widget.tabs[index];
-            GlobalKey? key_;
+                final tab = widget.tabs[index];
+                GlobalKey? key_;
 
-            if (tab.id == widget.tabId) {
-              key_ = GlobalKey();
-              key = key_;
-            }
+                if (tab.id == widget.tabId) {
+                  key_ = GlobalKey();
+                  key = key_;
+                }
 
-            return _TabCard(
-              tab,
-              widget.tabId ?? -1,
-              onTabSelected: widget.onTabSelected,
-              onTabDeleted: removeTab,
-              key: key_,
-            );
-          },
-        ),
+                return _TabCard(
+                  tab,
+                  widget.tabId ?? -1,
+                  onTabSelected: widget.onTabSelected,
+                  onTabDeleted: removeTab,
+                  key: key_,
+                );
+              },
+            ),
+          ),
+          if (showUndo)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 20, horizontal: 70),
+                child: Card(
+                  elevation: 12,
+                  color: ghostWhite,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        const Text("Closed a Tab.  "),
+                        InkWell(
+                          onTap: handleUndo,
+                          child: const Text(
+                            'Undo?',
+                            style: TextStyle(color: Colors.blue),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.small(
         onPressed: () {
@@ -300,8 +309,34 @@ class WebViewTab {
     controller.setJavaScriptMode(JavaScriptMode.unrestricted);
     controller.setNavigationDelegate(
       NavigationDelegate(
-        // onHttpError: (e) => print(e),
-        // onWebResourceError: (e) => print(e),
+        onHttpError: (e) async {
+          if (canProcessDom) {
+            canProcessDom = false;
+            await editDom();
+            title = (await controller.getTitle()) ?? '';
+            FileCabinet.updateTab(tabDetails);
+            if (offsetOverride != 0) {
+              controller.scrollTo(0, offsetOverride.floor());
+              offsetOverride = 0;
+            }
+            selectedWordController.add(DataCabinet().lastWord);
+            isLoadingCallback(false);
+          }
+        },
+        onWebResourceError: (e) async {
+          if (canProcessDom) {
+            canProcessDom = false;
+            await editDom();
+            title = (await controller.getTitle()) ?? '';
+            FileCabinet.updateTab(tabDetails);
+            if (offsetOverride != 0) {
+              controller.scrollTo(0, offsetOverride.floor());
+              offsetOverride = 0;
+            }
+            selectedWordController.add(DataCabinet().lastWord);
+            isLoadingCallback(false);
+          }
+        },
         onPageStarted: (String url) {
           canProcessDom = true;
           isLoadingCallback(false);
@@ -320,7 +355,7 @@ class WebViewTab {
           }
         },
         onProgress: (int progress) async {
-          if (progress > 40 && canProcessDom) {
+          if (progress == 100 && canProcessDom) {
             canProcessDom = false;
             await editDom();
             title = (await controller.getTitle()) ?? '';
@@ -366,6 +401,7 @@ class WebViewTab {
       scrollListnerSet = true;
       await controller.scrollTo(0, DataCabinet().offset.floor());
       controller.setOnScrollPositionChange((spc) {
+        if (spc.y == 0) return;
         DataCabinet().offset = spc.y;
       });
     }

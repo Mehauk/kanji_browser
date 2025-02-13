@@ -32,7 +32,7 @@ class KanjiBreakdown extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(height: 5, width: MediaQuery.of(context).size.width),
+            SizedBox(height: 4, width: MediaQuery.of(context).size.width),
             if (entry != null) _DictionaryView(entry!),
           ],
         ),

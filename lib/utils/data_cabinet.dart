@@ -1,5 +1,6 @@
 // ignore_for_file: constant_identifier_names
 
+import 'package:kanji_browser/utils/file_cabinet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DataCabinet {
@@ -15,6 +16,13 @@ class DataCabinet {
   }
 
   void reset() => prefs.clear();
+
+  static void saveTabDetails(TabRecord tabDetails) {
+    DataCabinet().lastID = tabDetails.id;
+    DataCabinet().lastUrl = tabDetails.currentUrl;
+    DataCabinet().lastHC = tabDetails.historyCount;
+    DataCabinet().offset = tabDetails.offset;
+  }
 
   static const String _TID = "tabId";
   int get lastID => prefs.getInt(_TID) ?? -1;
