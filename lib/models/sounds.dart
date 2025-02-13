@@ -77,6 +77,9 @@ class KanaModel extends SoundsBase {
       eng,
     );
   }
+
+  @override
+  int get hashCode => ord.hashCode;
 }
 
 class KanjiModel extends SoundsBase {

@@ -22,7 +22,8 @@ class KanjiBreakdown extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.6), // Shadow color with opacity
+              color: Colors.black
+                  .withValues(alpha: 0.6), // Shadow color with opacity
               blurRadius: entry == null ? 2.0 : 5.0, // Spread of the shadow
               offset: Offset(0, entry == null ? 5.0 : 12),
               spreadRadius: 0, // Optional: spread of the shadow
