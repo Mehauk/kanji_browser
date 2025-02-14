@@ -4,10 +4,12 @@ import 'dart:isolate';
 import 'package:mecab_dart/mecab_dart.dart';
 
 const extractPsScript = """
-            var paragraphs = document.querySelectorAll('p, div.p-novel__subtitle-episode, div#novel_ex');
+            var paragraphs = Array.from(document.querySelectorAll('p, div.p-novel__subtitle-episode, div#novel_ex')).filter(function(paragraph) {
+              return !paragraph.querySelector('a');
+            });
             var textArray = [];
             for (var i = 0; i < paragraphs.length; i++) {
-            textArray.push(paragraphs[i].innerText);
+              textArray.push(paragraphs[i].innerText);
             }
             JSON.stringify(textArray)
             """;
@@ -23,7 +25,9 @@ contructDomEditScript(({SendPort p, String s, Mecab m}) details) {
     );
   }
   final editDomScript = """
-  var paragraphs = document.querySelectorAll('p, div.p-novel__subtitle-episode, div#novel_ex');
+  var paragraphs = Array.from(document.querySelectorAll('p, div.p-novel__subtitle-episode, div#novel_ex')).filter(function(paragraph) {
+    return !paragraph.querySelector('a');
+  });
   const englishRegExp = /^[a-zA-Z0-9.,;!?()"'\\s]+\$/
   var tokensPP = ${jsonEncode(tokensPerParapgraph)};
   var previouslyClicked = null;
