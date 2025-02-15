@@ -28,6 +28,7 @@ class _KBState extends State<KB> {
     return const MaterialApp(
       home: BrowserScreen(),
       debugShowCheckedModeBanner: false,
+      themeMode: ThemeMode.dark,
     );
   }
 }
